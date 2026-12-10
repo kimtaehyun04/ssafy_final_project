@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace = DAO 전체 경로 → 이걸로 DAO와 짝 -->
+<mapper namespace="com.ssafy.bangboda.dao.RefreshTokenDao">
+
+  <!-- 쿠폰 적기. useGeneratedKeys: DB가 만든 id를 그릇의 id에 다시 넣어 줌 -->
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO refresh_token (member_id, token_hash, expires_at, created_at, updated_at)
+    VALUES (#{memberId}, #{tokenHash}, #{expiresAt}, NOW(), NOW())
+  </insert>
+
+  <!-- 지문으로 찾기. 결과 행을 RefreshToken 그릇에 담음 -->
+  <select id="findByTokenHash" resultType="com.ssafy.bangboda.model.RefreshToken">
+    SELECT * FROM refresh_token WHERE token_hash = #{tokenHash}
+  </select>
+
+  <delete id="deleteById">
+    DELETE FROM refresh_token WHERE id = #{id}
+  </delete>
+
+  <delete id="deleteByTokenHash">
+    DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
+  </delete>
+
+  <delete id="deleteByMemberId">
+    DELETE FROM refresh_token WHERE member_id = #{memberId}
+  </delete>
+
+</mapper>
