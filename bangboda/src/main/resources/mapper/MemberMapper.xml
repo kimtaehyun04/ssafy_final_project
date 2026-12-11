@@ -19,5 +19,31 @@
     INSERT INTO member (google_sub, email, nickname, created_at, updated_at)
     VALUES (#{googleSub}, #{email}, #{nickname}, NOW(), NOW())
   </insert>
+  
+    <!-- 닉네임 수정. updated_at도 지금 시각으로 -->
+  <update id="updateNickname">
+    UPDATE member
+    SET nickname = #{nickname}, updated_at = NOW()
+    WHERE id = #{id}
+  </update>
+
+  <!-- 내 플랜 수: plan 표에 주인(member_id)이 바로 적혀 있음 -->
+  <select id="countPlans" resultType="int">
+    SELECT COUNT(*) FROM plan WHERE member_id = #{memberId}
+  </select>
+
+  <!-- 내 방문 기록 수: visit엔 주인이 없어서 visit → plan_house → plan 으로 따라가서 주인 확인 -->
+  <select id="countVisits" resultType="int">
+    SELECT COUNT(*)
+    FROM visit v
+    JOIN plan_house ph ON ph.id = v.plan_house_id
+    JOIN plan p        ON p.id  = ph.plan_id
+    WHERE p.member_id = #{memberId}
+  </select>
+
+  <!-- 공개한 후기 수: review 행이 있으면 = 공개 (비공개로 되돌리면 행이 지워짐) -->
+  <select id="countPublicReviews" resultType="int">
+    SELECT COUNT(*) FROM review WHERE member_id = #{memberId}
+  </select>
 
 </mapper>

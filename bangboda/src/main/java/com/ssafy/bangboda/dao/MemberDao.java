@@ -9,4 +9,8 @@ public interface MemberDao {
 	Member findByGoogleSub(String googleSub); // 구글 번호로 회원 찾기
 	Member findById(Long id);	// 회원 번호로 찾기
 	int insert(Member member);	// 새 회원 저장
+	int updateNickname(Member member);	// 닉네임 바꾸기 (member에 id, nickname 담아서 보냄)
+	int countPlans(Long memberId);		// 내 플랜 개수
+	int countVisits(Long memberId);		// 내 방문 기록 개수
+	int countPublicReviews(Long memberId);	// 내가 공개한 후기 개수
 }

@@ -11,16 +11,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
+import com.ssafy.bangboda.common.AuthException;
 import com.ssafy.bangboda.dao.MemberDao;
 import com.ssafy.bangboda.dao.RefreshTokenDao;
 import com.ssafy.bangboda.dto.LoginResponse;
 import com.ssafy.bangboda.dto.LoginResult;
+import com.ssafy.bangboda.dto.RefreshResult;
+import com.ssafy.bangboda.dto.TokenResponse;
 import com.ssafy.bangboda.model.Member;
 import com.ssafy.bangboda.model.RefreshToken;
 import com.ssafy.bangboda.security.GoogleTokenVerifier;
 import com.ssafy.bangboda.security.JwtProvider;
 import com.ssafy.bangboda.service.AuthService;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 
 @Service // 스프링에 "일하는 직원"으로 등록 (Component와 같은데 이름표가 서비스)
@@ -63,6 +68,54 @@ public class AuthServiceImpl implements AuthService {
 		LoginResponse body = new LoginResponse(accessToken, isNewMember, info);
 		return new LoginResult(body, refreshToken);
 	}
+	
+	@Override
+	@Transactional	// 헌 쿠폰 지우기 + 새 쿠폰 적기를 한 묶음으로 (중간에 실패하면 둘다 취소)
+	public RefreshResult refresh(String refreshToken) {
+		
+		// 1. 쿠키가 아예 없으면 -> 다시 로그인
+		if(refreshToken == null) {
+			throw new AuthException("INVALID_REFRESH_TOKEN", "다시 로그인해 주세요.");
+		}
+		
+		// 2. 도장, 시간 검사 (가짜거나 14일 지났으면 여기서 걸림)
+		Claims claims;
+		try {
+			claims = jwtProvider.parse(refreshToken);
+		} catch (JwtException | IllegalArgumentException e){
+			throw new AuthException("INVALID_REFRESH_TOKEN", "다시 로그인해 주세요.");
+		}
+		
+		// 3. 팔찌(access)를 쿠폰인 척 내면 거절
+		if(!"refresh".equals(jwtProvider.getType(claims))) {
+			throw new AuthException("INVALID_REFRESH_TOKEN", "다시 로그인해 주세요.");
+		}
+		Long memberId = jwtProvider.getMemberId(claims);	// 누구 쿠폰인지
+		
+		// 4. 지문으로 장부에서 찾기
+		RefreshToken saved = refreshTokenDao.findByTokenHash(sha256(refreshToken));
+		if (saved == null) {
+			// 도장은 진짜인데 장부에 없음 = 이미 쓴 쿠폰이 또 옴 = 도둑!
+			refreshTokenDao.deleteByMemberId(memberId);	// 그 회원 쿠폰 전부 폐기
+			throw new AuthException("INVALID_REFRESH_TOKEN", "다시 로그인해 주세요.");
+		}
+		
+		// 5. 회전: 헌 쿠폰 지우고 -> 새 팔찌 + 새 쿠폰
+		refreshTokenDao.deleteById(saved.getId());
+		String accessToken = jwtProvider.createAccessToken(memberId);
+		String newRefreshToken = issueRefreshToken(memberId);
+		
+		// 6. body는 JSON으로, 새 쿠폰은 컨트롤러가 쿠키로
+		return new RefreshResult(new TokenResponse(accessToken), newRefreshToken);
+	}
+	
+	@Override
+	@Transactional
+	public void logout(String refreshToken) {
+		if(refreshToken == null) return;		// 쿠키 없으면 지울 것도 없음
+		refreshTokenDao.deleteByTokenHash(sha256(refreshToken));	// 그 쿠폰만 장부에서 삭제
+	}
+	
 
 	private String issueRefreshToken(Long memberId) {
 		String refreshToken = jwtProvider.createRefreshToken(memberId); // 14일 쿠폰 찍기
