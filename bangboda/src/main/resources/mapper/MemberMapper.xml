@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace = DAO 전체 경로. 이걸로 DAO와 XML이 짝을 지어요 -->
+<mapper namespace="com.ssafy.bangboda.dao.MemberDao">
+
+  <!-- id = DAO 메서드 이름 / resultType = 결과를 담을 상자 -->
+  <select id="findByGoogleSub" resultType="com.ssafy.bangboda.model.Member">
+    SELECT * FROM member WHERE google_sub = #{googleSub}
+  </select>
+
+  <select id="findById" resultType="com.ssafy.bangboda.model.Member">
+    SELECT * FROM member WHERE id = #{id}
+  </select>
+
+  <!-- useGeneratedKeys: DB가 만든 새 id를 member.id에 다시 넣어 줌 -->
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO member (google_sub, email, nickname, created_at, updated_at)
+    VALUES (#{googleSub}, #{email}, #{nickname}, NOW(), NOW())
+  </insert>
+
+</mapper>
