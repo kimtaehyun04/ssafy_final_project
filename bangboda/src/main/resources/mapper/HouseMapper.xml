@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bangboda.dao.HouseDao">
+
+  <!-- INSERT IGNORE: source_key가 UNIQUE라서, 같은 거래가 또 오면 에러 대신 그냥 건너뜀.
+       그래서 배치를 여러 번 돌려도 중복이 안 생겨요 -->
+  <insert id="insertIgnore">
+    INSERT IGNORE INTO house (
+      source_key, housing_type, sgg_code, region, dong, jibun, building_name, title,
+      latitude, longitude, deposit, rent, area, floor, build_year,
+      contract_date, contract_term, nearest_station, station_walk_min,
+      created_at, updated_at
+    ) VALUES (
+      #{sourceKey}, #{housingType}, #{sggCode}, #{region}, #{dong}, #{jibun}, #{buildingName}, #{title},
+      #{latitude}, #{longitude}, #{deposit}, #{rent}, #{area}, #{floor}, #{buildYear},
+      #{contractDate}, #{contractTerm}, #{nearestStation}, #{stationWalkMin},
+      NOW(), NOW()
+    )
+  </insert>
+
+</mapper>
