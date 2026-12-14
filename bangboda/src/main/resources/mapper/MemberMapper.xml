@@ -1,49 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-  "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <!-- namespace = DAO 전체 경로. 이걸로 DAO와 XML이 짝을 지어요 -->
 <mapper namespace="com.ssafy.bangboda.dao.MemberDao">
 
-  <!-- id = DAO 메서드 이름 / resultType = 결과를 담을 상자 -->
-  <select id="findByGoogleSub" resultType="com.ssafy.bangboda.model.Member">
-    SELECT * FROM member WHERE google_sub = #{googleSub}
-  </select>
+	<!-- id = DAO 메서드 이름 / resultType = 결과를 담을 상자 -->
+	<select id="findByGoogleSub" resultType="com.ssafy.bangboda.model.Member">
+		SELECT * FROM member WHERE google_sub = #{googleSub}
+	</select>
 
-  <select id="findById" resultType="com.ssafy.bangboda.model.Member">
-    SELECT * FROM member WHERE id = #{id}
-  </select>
+	<select id="findById" resultType="com.ssafy.bangboda.model.Member">
+		SELECT * FROM member WHERE id = #{id}
+	</select>
 
-  <!-- useGeneratedKeys: DB가 만든 새 id를 member.id에 다시 넣어 줌 -->
-  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-    INSERT INTO member (google_sub, email, nickname, created_at, updated_at)
-    VALUES (#{googleSub}, #{email}, #{nickname}, NOW(), NOW())
-  </insert>
-  
-    <!-- 닉네임 수정. updated_at도 지금 시각으로 -->
-  <update id="updateNickname">
-    UPDATE member
-    SET nickname = #{nickname}, updated_at = NOW()
-    WHERE id = #{id}
-  </update>
+	<!-- useGeneratedKeys: DB가 만든 새 id를 member.id에 다시 넣어 줌 -->
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO member (google_sub, email, nickname, created_at, updated_at)
+		VALUES (#{googleSub}, #{email}, #{nickname}, NOW(), NOW())
+	</insert>
 
-  <!-- 내 플랜 수: plan 표에 주인(member_id)이 바로 적혀 있음 -->
-  <select id="countPlans" resultType="int">
-    SELECT COUNT(*) FROM plan WHERE member_id = #{memberId}
-  </select>
+	<!-- 닉네임 수정. updated_at도 지금 시각으로 -->
+	<update id="updateNickname">
+		UPDATE member
+		SET nickname = #{nickname}, updated_at = NOW()
+		WHERE id = #{id}
+	</update>
 
-  <!-- 내 방문 기록 수: visit엔 주인이 없어서 visit → plan_house → plan 으로 따라가서 주인 확인 -->
-  <select id="countVisits" resultType="int">
-    SELECT COUNT(*)
-    FROM visit v
-    JOIN plan_house ph ON ph.id = v.plan_house_id
-    JOIN plan p        ON p.id  = ph.plan_id
-    WHERE p.member_id = #{memberId}
-  </select>
+	<!-- 내 플랜 수: plan 표에 주인(member_id)이 바로 적혀 있음 -->
+	<select id="countPlans" resultType="int">
+		SELECT COUNT(*) FROM plan WHERE member_id = #{memberId}
+	</select>
 
-  <!-- 공개한 후기 수: review 행이 있으면 = 공개 (비공개로 되돌리면 행이 지워짐) -->
-  <select id="countPublicReviews" resultType="int">
-    SELECT COUNT(*) FROM review WHERE member_id = #{memberId}
-  </select>
+	<!-- 내 방문 기록 수: visit엔 주인이 없어서 visit → plan_house → plan 으로 따라가서 주인 확인 -->
+	<select id="countVisits" resultType="int">
+		SELECT COUNT(*)
+		FROM visit v
+		JOIN plan_house ph ON ph.id = v.plan_house_id
+		JOIN plan p ON p.id = ph.plan_id
+		WHERE p.member_id = #{memberId}
+	</select>
+
+	<!-- 공개한 후기 수: review 행이 있으면 = 공개 (비공개로 되돌리면 행이 지워짐) -->
+	<select id="countPublicReviews" resultType="int">
+		SELECT COUNT(*) FROM review WHERE member_id = #{memberId}
+	</select>
+
+	<!-- 회원 탈퇴: member 한 줄만 지우면
+       DB의 ON DELETE CASCADE가 plan·visit·사진·AI·후기·refresh_token까지 줄줄이 지워 줌 -->
+	<delete id="deleteById">
+		DELETE FROM member WHERE id = #{id}
+	</delete>
 
 </mapper>
