@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.bangboda.dao.AiAnalysisDao">
+
+	<insert id="insertAnalysis"
+		useGeneratedKeys="true"
+		keyProperty="id"
+		keyColumn="id">
+		INSERT INTO ai_analysis (
+		visit_id, status, input_snapshot, created_at, updated_at
+		)
+		VALUES (
+		#{visitId}, 'PENDING', #{inputSnapshot}, NOW(), NOW()
+		)
+	</insert>
+
+	<select id="findAnalysisById"
+		resultType="com.ssafy.bangboda.model.AiAnalysis">
+		SELECT id,
+		visit_id AS visitId,
+		status,
+		input_snapshot AS inputSnapshot,
+		original_result AS originalResult,
+		error_message AS errorMessage
+		FROM ai_analysis
+		WHERE id = #{analysisId}
+	</select>
+
+	<update id="markRunning">
+		UPDATE ai_analysis
+		SET status = 'RUNNING',
+		updated_at = NOW()
+		WHERE id = #{analysisId}
+		AND status = 'PENDING'
+	</update>
+
+	<update id="completeAnalysis">
+		UPDATE ai_analysis
+		SET original_result = #{originalResult},
+		status = 'COMPLETED',
+		updated_at = NOW()
+		WHERE id = #{analysisId}
+		AND status = 'RUNNING'
+	</update>
+
+	<update id="failAnalysis">
+		UPDATE ai_analysis
+		SET status = 'FAILED',
+		error_message = #{errorMessage},
+		updated_at = NOW()
+		WHERE id = #{analysisId}
+		AND status = 'RUNNING'
+	</update>
+
+	<select id="findVisitForUpdate" resultType="map">
+		SELECT v.checklist AS checklist,
+		v.memo AS memo,
+		p.member_id AS memberId
+		FROM visit v
+		JOIN plan_house ph ON ph.id = v.plan_house_id
+		JOIN plan p ON p.id = ph.plan_id
+		WHERE v.id = #{visitId}
+		FOR UPDATE
+	</select>
+
+	<select id="findActiveAnalysisId" resultType="java.lang.Long">
+		SELECT id
+		FROM ai_analysis
+		WHERE visit_id = #{visitId}
+		AND (
+		status = 'PENDING'
+		OR (
+		status = 'RUNNING'
+		AND updated_at >= NOW() - INTERVAL 2 MINUTE
+		)
+		)
+		ORDER BY id DESC
+		LIMIT 1
+		FOR UPDATE
+	</select>
+
+	<select id="findVisitOwnerId" resultType="java.lang.Long">
+		SELECT p.member_id
+		FROM visit v
+		JOIN plan_house ph ON ph.id = v.plan_house_id
+		JOIN plan p ON p.id = ph.plan_id
+		WHERE v.id = #{visitId}
+	</select>
+
+</mapper>
