@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ssafy.bangboda.dao.VisitDao">
+
+    <resultMap id="planHouseContext"
+               type="com.ssafy.bangboda.dao.VisitDao$PlanHouseContext">
+        <constructor>
+            <arg column="planHouseId" javaType="java.lang.Long"/>
+            <arg column="withPet" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findPlanHouseContext" resultMap="planHouseContext">
+        SELECT ph.id AS planHouseId,
+               p.with_pet AS withPet
+        FROM plan_house ph
+        JOIN plan p ON p.id = ph.plan_id
+        WHERE ph.id = #{planHouseId}
+          AND p.member_id = #{memberId}
+    </select>
+
+    <insert id="insert"
+            useGeneratedKeys="true"
+            keyProperty="id"
+            keyColumn="id">
+        INSERT INTO visit (
+            plan_house_id, visited_on, checklist, memo,
+            near_property, created_at, updated_at
+        )
+        VALUES (
+            #{planHouseId}, #{visitedOn}, #{checklist}, #{memo,jdbcType=VARCHAR},
+            FALSE, NOW(), NOW()
+        )
+    </insert>
+
+    <sql id="ownedVisitQuery">
+        SELECT v.id,
+               v.plan_house_id AS planHouseId,
+               ph.house_id AS houseId,
+               h.title AS houseTitle,
+               p.id AS planId,
+               p.name AS planName,
+               v.visited_on AS visitedOn,
+               v.checklist,
+               v.memo,
+               v.near_property AS nearProperty,
+               v.created_at AS createdAt,
+               v.updated_at AS updatedAt
+        FROM visit v
+        JOIN plan_house ph ON ph.id = v.plan_house_id
+        JOIN plan p ON p.id = ph.plan_id
+        JOIN house h ON h.id = ph.house_id
+        WHERE v.id = #{visitId}
+          AND p.member_id = #{memberId}
+    </sql>
+
+    <select id="findOwnedById" resultType="com.ssafy.bangboda.model.Visit">
+        <include refid="ownedVisitQuery"/>
+    </select>
+
+    <select id="lockOwnedById" resultType="com.ssafy.bangboda.model.Visit">
+        <include refid="ownedVisitQuery"/>
+        FOR UPDATE
+    </select>
+
+    <update id="update">
+        UPDATE visit
+        SET visited_on = #{visitedOn},
+            checklist = #{checklist},
+            memo = #{memo,jdbcType=VARCHAR},
+            near_property = #{nearProperty},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="findLatestCompletedSnapshot" resultType="string">
+        SELECT input_snapshot
+        FROM ai_analysis
+        WHERE visit_id = #{visitId} AND status = 'COMPLETED'
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <update id="unlinkReviews">
+        UPDATE review SET visit_id = NULL WHERE visit_id = #{visitId}
+    </update>
+
+    <delete id="deleteAnalyses">
+        DELETE FROM ai_analysis WHERE visit_id = #{visitId}
+    </delete>
+
+    <delete id="deletePhotos">
+        DELETE FROM visit_photo WHERE visit_id = #{visitId}
+    </delete>
+
+    <delete id="delete">
+        DELETE FROM visit WHERE id = #{visitId}
+    </delete>
+
+    <select id="planHouseExists" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM plan_house WHERE id = #{planHouseId})
+    </select>
+
+    <select id="visitExists" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM visit WHERE id = #{visitId})
+    </select>
+
+    <select id="findPhotos" resultType="com.ssafy.bangboda.dto.VisitResponse$PhotoSummary">
+        SELECT id, ai_consent AS aiConsent
+        FROM visit_photo
+        WHERE visit_id = #{visitId}
+        ORDER BY id
+    </select>
+
+    <select id="findLatestAnalysis" resultType="com.ssafy.bangboda.dto.VisitResponse$AnalysisSummary">
+        SELECT id, status
+        FROM ai_analysis
+        WHERE visit_id = #{visitId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+</mapper>
