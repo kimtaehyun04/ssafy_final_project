@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- namespace = DAO 전체 경로. 이걸로 PlanDao와 짝을 지어요 -->
+<mapper namespace="com.ssafy.bangboda.dao.PlanDao">
+
+	<!-- 새 플랜 저장
+	     useGeneratedKeys: DB가 만든 새 번호를 plan.id에 다시 넣어 줌 → 응답 { "id": 3 }에 씀
+	     #{requiredConditions}, #{weights}는 Service가 JSON 글자로 바꿔서 넣어 줌 -->
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO plan (member_id, name, with_pet, move_in_date,
+		required_conditions, weights, created_at, updated_at)
+		VALUES (#{memberId}, #{name}, #{withPet}, #{moveInDate},
+		#{requiredConditions}, #{weights}, NOW(), NOW())
+	</insert>
+
+	<!-- 번호로 찾기. member_id도 같이 꺼내서 "내 플랜인지" 확인할 때 씀 -->
+	<select id="findById" resultType="com.ssafy.bangboda.model.Plan">
+		SELECT * FROM plan WHERE id = #{id}
+	</select>
+
+	<!-- 수정. 주인(member_id)·만든 시각(created_at)은 안 바꿈 -->
+	<update id="update">
+		UPDATE plan
+		SET name = #{name},
+		with_pet = #{withPet},
+		move_in_date = #{moveInDate},
+		required_conditions = #{requiredConditions},
+		weights = #{weights},
+		updated_at = NOW()
+		WHERE id = #{id}
+	</update>
+
+	<!-- 삭제. plan 한 줄만 지우면 DB의 ON DELETE CASCADE가
+	     plan_house → visit → 사진·AI 분석까지 줄줄이 지워 줌 -->
+	<delete id="deleteById">
+		DELETE FROM plan WHERE id = #{id}
+	</delete>
+	<!-- 내 플랜 목록. 괄호 안 SELECT(서브쿼리)가 플랜마다 숫자를 세어 줌 -->
+	<select id="findListByMemberId" resultType="com.ssafy.bangboda.dto.PlanListRow">
+		SELECT p.id, p.name, p.with_pet, p.move_in_date, p.required_conditions,
+		       <!-- 담은 매물 수 -->
+		       (SELECT COUNT(*) FROM plan_house ph
+		         WHERE ph.plan_id = p.id) AS house_count,
+		       <!-- 방문한 매물 수: 같은 매물을 두 번 방문해도 1로 (DISTINCT) -->
+		       (SELECT COUNT(DISTINCT ph.id) FROM plan_house ph
+		          JOIN visit v ON v.plan_house_id = ph.id
+		         WHERE ph.plan_id = p.id) AS visited_count,
+		       <!-- AI 분석 끝난 매물 수 -->
+		       (SELECT COUNT(DISTINCT ph.id) FROM plan_house ph
+		          JOIN visit v ON v.plan_house_id = ph.id
+		          JOIN ai_analysis a ON a.visit_id = v.id AND a.status = 'COMPLETED'
+		         WHERE ph.plan_id = p.id) AS analyzed_count
+		FROM plan p
+		WHERE p.member_id = #{memberId}
+		ORDER BY p.id DESC  <!-- 최근에 만든 플랜이 위로 -->
+	</select>
+</mapper>

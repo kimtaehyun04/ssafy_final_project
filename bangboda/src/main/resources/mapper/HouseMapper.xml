@@ -19,4 +19,7 @@
     )
   </insert>
 
+  <select id="existsById" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM house WHERE id = #{id}
+  </select>
 </mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bangboda.dao.PlanHouseDao">
+
+	<!-- 이미 담았나? 1줄 이상 있으면 true -->
+	<select id="exists" resultType="boolean">
+		SELECT COUNT(*) > 0 FROM plan_house
+		WHERE plan_id = #{planId} AND house_id = #{houseId}
+	</select>
+
+	<insert id="insert" useGeneratedKeys="true" keyProperty="id">
+		INSERT INTO plan_house (plan_id, house_id, created_at, updated_at)
+		VALUES (#{planId}, #{houseId}, NOW(), NOW())
+	</insert>
+
+	<!-- 이 플랜에서 내 번호 이하인 줄 수 = 내가 몇 번째로 담겼나 → 3이면 "C"
+	     &lt; 는 XML에서 < 를 쓰는 방법 (그냥 < 쓰면 태그로 착각해서 에러) -->
+	<select id="countUpTo" resultType="int">
+		SELECT COUNT(*) FROM plan_house
+		WHERE plan_id = #{planId} AND id &lt;= #{planHouseId}
+	</select>
+
+	<!-- 빼기. CASCADE로 이 매물의 방문 기록·AI 분석도 같이 지워짐 -->
+	<delete id="delete">
+		DELETE FROM plan_house
+		WHERE plan_id = #{planId} AND house_id = #{houseId}
+	</delete>
+
+</mapper>
