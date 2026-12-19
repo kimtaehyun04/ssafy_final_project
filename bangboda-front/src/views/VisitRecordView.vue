@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 
+import { requestAnalysis } from '../api/analyses.js'
 import { deleteVisit, getVisit, updateVisit } from '../api/visits.js'
 
 const props = defineProps({ visitId: { type: String, required: true } })
@@ -10,6 +11,7 @@ const router = useRouter()
 const visit = ref(null)
 const loading = ref(false)
 const deleting = ref(false)
+const startingAnalysis = ref(false)
 const error = ref('')
 const saveState = ref('')
 const progress = ref(0)
@@ -118,6 +120,31 @@ async function saveBeforeNavigation() {
   return true
 }
 
+function openAnalysis(analysisId) {
+  return router.push({
+    name: 'ai-review',
+    params: { analysisId: String(analysisId) },
+  })
+}
+
+async function startAnalysis() {
+  if (!visit.value || startingAnalysis.value || deleting.value) return
+
+  const current = visit.value
+  startingAnalysis.value = true
+  try {
+    if (!(await saveBeforeNavigation()) || current !== visit.value) return
+    const { analysisId, status } = await requestAnalysis(current.id)
+    if (current !== visit.value) return
+    current.latestAnalysis = { id: analysisId, status }
+    await openAnalysis(analysisId)
+  } catch (err) {
+    if (current === visit.value) error.value = err.message
+  } finally {
+    startingAnalysis.value = false
+  }
+}
+
 onBeforeRouteLeave(saveBeforeNavigation)
 onBeforeRouteUpdate(saveBeforeNavigation)
 onBeforeUnmount(() => {
@@ -156,7 +183,7 @@ async function removeVisit() {
       <p>확인한 항목 {{ progress }} / {{ visit.totalCount }}</p>
       <p v-if="visit.needsReanalysis">기록이 변경되어 AI 분석을 다시 할 수 있어요.</p>
 
-      <fieldset :disabled="deleting">
+      <fieldset :disabled="deleting || startingAnalysis">
         <legend>체크리스트</legend>
         <div v-for="item in visit.checklist" :key="item.key">
           <label>
@@ -180,8 +207,24 @@ async function removeVisit() {
       </fieldset>
 
       <p role="status">{{ saveState }}</p>
-      <button type="button" :disabled="deleting" @click="save">저장</button>
-      <button type="button" :disabled="deleting" @click="removeVisit">삭제</button>
+      <button
+        v-if="visit.latestAnalysis"
+        type="button"
+        :disabled="deleting || startingAnalysis"
+        @click="openAnalysis(visit.latestAnalysis.id)"
+      >
+        {{ ['PENDING', 'RUNNING'].includes(visit.latestAnalysis.status) ? '분석 진행 상태 보기' : 'AI 정리 결과 보기' }}
+      </button>
+      <button
+        v-if="!visit.latestAnalysis || (visit.needsReanalysis && visit.latestAnalysis.status === 'COMPLETED')"
+        type="button"
+        :disabled="deleting || startingAnalysis"
+        @click="startAnalysis"
+      >
+        {{ startingAnalysis ? '분석 접수 중' : visit.latestAnalysis ? '다시 정리' : 'AI로 정리하기' }}
+      </button>
+      <button type="button" :disabled="deleting || startingAnalysis" @click="save">저장</button>
+      <button type="button" :disabled="deleting || startingAnalysis" @click="removeVisit">삭제</button>
     </template>
   </section>
 </template>
