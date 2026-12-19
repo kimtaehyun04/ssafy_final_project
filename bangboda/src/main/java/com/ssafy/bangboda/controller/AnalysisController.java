@@ -19,20 +19,31 @@ import com.ssafy.bangboda.service.AnalysisService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import com.ssafy.bangboda.service.VisitService;
+
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
 @RestController
 @RequestMapping("/api")
 public class AnalysisController {
 
-    private final AnalysisService analysisService;
-    private final ObjectMapper objectMapper;
+	private final AnalysisService analysisService;
+	private final VisitService visitService;
+	private final ObjectMapper objectMapper;
 
-    public AnalysisController(
-            AnalysisService analysisService,
-            ObjectMapper objectMapper
-    ) {
-        this.analysisService = analysisService;
-        this.objectMapper = objectMapper;
-    }
+	public AnalysisController(
+	        AnalysisService analysisService,
+	        VisitService visitService,
+	        ObjectMapper objectMapper
+	) {
+	    this.analysisService = analysisService;
+	    this.visitService = visitService;
+	    this.objectMapper = objectMapper;
+	}
 
     @PostMapping("/visits/{visitId}/analyses")
     public ResponseEntity<AnalysisAcceptedResponse> requestAnalysis(
@@ -57,10 +68,11 @@ public class AnalysisController {
         String memo = null;
 
         if ("COMPLETED".equals(analysis.getStatus())) {
-            var result = objectMapper.readTree(analysis.getOriginalResult());
-            var snapshot = objectMapper.readTree(analysis.getInputSnapshot());
+            JsonNode result = objectMapper.readTree(analysis.getOriginalResult());
+            JsonNode snapshot = objectMapper.readTree(analysis.getInputSnapshot());
+            var visit = visitService.get(memberId, analysis.getVisitId());
 
-            items = result.get("items");
+            items = mergeScores(result.path("items"), visit.checklist());
             tips = result.get("tips");
             memo = snapshot.path("memo").asText("");
         }
@@ -74,6 +86,64 @@ public class AnalysisController {
                 tips,
                 analysis.getErrorMessage()
         );
+    }
+    
+    private ArrayNode mergeScores(JsonNode aiItems, JsonNode checklist) {
+        Map<String, JsonNode> checklistByKey = new HashMap<>();
+        for (JsonNode item : checklist) {
+            checklistByKey.put(item.path("key").asText(), item);
+        }
+
+        ArrayNode responseItems = objectMapper.createArrayNode();
+
+        for (JsonNode aiItem : aiItems) {
+            ObjectNode responseItem = ((ObjectNode) aiItem).deepCopy();
+
+            String key = aiItem.path("key").asText();
+            JsonNode currentItem = checklistByKey.get(key);
+
+            Integer confirmedScore = currentItem == null
+                    ? null
+                    : readScore(currentItem.path("confirmedScore"));
+            Integer aiScore = readScore(aiItem.path("aiScore"));
+            String observation = currentItem == null
+                    ? null
+                    : currentItem.path("observation").asText(null);
+
+            Integer finalScore = confirmedScore;
+            if (finalScore == null) {
+                finalScore = aiScore != null ? aiScore : observationScore(observation);
+            }
+
+            if (currentItem != null) {
+                responseItem.put("name", currentItem.path("name").asText(null));
+                responseItem.put("category", currentItem.path("category").asText(null));
+            }
+
+            responseItem.put("observation", observation);
+            responseItem.put("confirmedScore", confirmedScore);
+            responseItem.put("finalScore", finalScore);
+            responseItems.add(responseItem);
+        }
+
+        return responseItems;
+    }
+
+    private Integer readScore(JsonNode node) {
+        return node.isIntegralNumber() && node.canConvertToInt() ? node.asInt() : null;
+    }
+
+    private Integer observationScore(String observation) {
+        if (observation == null) {
+            return null;
+        }
+
+        return switch (observation) {
+            case "GOOD" -> 4;
+            case "SO_SO" -> 3;
+            case "BAD" -> 1;
+            default -> null;
+        };
     }
 
     @ExceptionHandler(ResponseStatusException.class)
