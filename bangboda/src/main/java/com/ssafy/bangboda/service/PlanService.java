@@ -2,6 +2,7 @@ package com.ssafy.bangboda.service;
 
 import java.util.List;
 
+import com.ssafy.bangboda.dto.PlanHouseRankingResponse;
 import com.ssafy.bangboda.dto.PlanRequest;
 import com.ssafy.bangboda.dto.PlanResponse;
 import com.ssafy.bangboda.dto.PlanSummaryResponse;
@@ -21,4 +22,6 @@ public interface PlanService {
 	SaveHouseResponse saveHouse(Long memberId, Long planId, Long houseId); // #16 담기
 
 	void removeHouse(Long memberId, Long planId, Long houseId);           // #17 빼기
+
+    PlanHouseRankingResponse getHouseRankings(Long memberId, Long planId, String sort);
 }
