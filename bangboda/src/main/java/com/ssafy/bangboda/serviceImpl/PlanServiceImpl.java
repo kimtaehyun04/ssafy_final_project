@@ -15,7 +15,22 @@ import com.ssafy.bangboda.service.PlanService;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper; // ⚠ com.fasterxml 아님! Boot 4는 tools.jackson
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+import com.ssafy.bangboda.dto.PlanHouseEvaluationRow;
+import com.ssafy.bangboda.dto.PlanHouseRankingResponse;
+import com.ssafy.bangboda.serviceImpl.PlanHouseScoreCalculator.Category;
+import com.ssafy.bangboda.serviceImpl.PlanHouseScoreCalculator.ChecklistItem;
+import com.ssafy.bangboda.serviceImpl.PlanHouseScoreCalculator.Evaluation;
+import com.ssafy.bangboda.serviceImpl.PlanHouseScoreCalculator.RankedEvaluation;
+
+import tools.jackson.databind.JsonNode;
 import java.util.List;
 import com.ssafy.bangboda.dto.PlanListRow;
 import com.ssafy.bangboda.dto.PlanSummaryResponse;
@@ -109,6 +124,183 @@ public class PlanServiceImpl implements PlanService {
 		findMyPlan(memberId, planId); // 내 플랜인지 확인
 		planDao.deleteById(planId); // 지우면 CASCADE로 담은 매물·방문 기록도 같이 삭제
 	}
+
+    private final PlanHouseScoreCalculator scoreCalculator = new PlanHouseScoreCalculator();
+
+    @Override
+    @Transactional(readOnly = true)
+    public PlanHouseRankingResponse getHouseRankings(Long memberId, Long planId, String sort) {
+        Plan plan = findMyPlan(memberId, planId);
+        if (!"RECOMMEND".equals(sort) && !"RECENT".equals(sort)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SORT", "정렬은 RECOMMEND 또는 RECENT만 사용할 수 있습니다.");
+        }
+
+        Weights savedWeights = objectMapper.readValue(plan.getWeights(), Weights.class);
+        Map<Category, Integer> weights = Map.of(
+                Category.COST, savedWeights.cost(),
+                Category.TRANSIT, savedWeights.transit(),
+                Category.NOISE, savedWeights.noise(),
+                Category.LIGHT, savedWeights.light(),
+                Category.FACILITY, savedWeights.facility()
+        );
+
+        List<PlanHouseEvaluationRow> rows = planHouseDao.findEvaluationRows(planId);
+        var evaluations = new ArrayList<Evaluation>();
+        var inputs = new HashMap<Long, RankingInput>();
+
+        for (int index = 0; index < rows.size(); index++) {
+            var row = rows.get(index);
+            var input = readRankingInput(row, toLabel(index + 1));
+            inputs.put(row.getPlanHouseId(), input);
+            evaluations.add(scoreCalculator.evaluate(
+                    row.getPlanHouseId(), row.getVisitId() != null, input.checklist(), weights
+            ));
+        }
+
+        var ranked = scoreCalculator.rank(evaluations, weights);
+        if ("RECENT".equals(sort)) {
+            ranked = ranked.stream()
+                    .sorted(Comparator.comparingLong(
+                            (RankedEvaluation item) -> item.evaluation().planHouseId()
+                    ).reversed())
+                    .toList();
+        }
+
+        var items = ranked.stream()
+                .map(item -> toRankingItem(item, inputs.get(item.evaluation().planHouseId())))
+                .toList();
+        return new PlanHouseRankingResponse(PlanHouseScoreCalculator.PROVISIONAL_THRESHOLD, items);
+    }
+
+    private RankingInput readRankingInput(PlanHouseEvaluationRow row, String label) {
+        var checklist = new ArrayList<ChecklistItem>();
+        var uncheckedNames = new ArrayList<String>();
+        var observations = new HashMap<String, String>();
+        var aiScores = new HashMap<String, Integer>();
+
+        if (row.getCompletedOriginalResult() != null) {
+            JsonNode result = objectMapper.readTree(row.getCompletedOriginalResult());
+            for (JsonNode item : result.path("items")) {
+                aiScores.put(item.path("key").asText(), readScore(item.path("aiScore")));
+            }
+        }
+
+        int total = 0;
+        if (row.getVisitId() != null) {
+            for (JsonNode item : objectMapper.readTree(row.getChecklist())) {
+                String key = item.path("key").asText();
+                String observation = item.path("observation").asText(null);
+                observations.put(key, observation);
+                if (item.path("infoOnly").asBoolean(false)) {
+                    continue;
+                }
+
+                total++;
+                if (observation == null) {
+                    uncheckedNames.add(item.path("name").asText(key));
+                }
+                checklist.add(new ChecklistItem(
+                        Category.valueOf(item.path("category").asText()),
+                        observation,
+                        readScore(item.path("confirmedScore")),
+                        aiScores.get(key),
+                        false
+                ));
+            }
+        }
+
+        boolean needsReanalysis = rankingNeedsReanalysis(row, observations);
+        return new RankingInput(row, label, checklist, uncheckedNames,
+                total - uncheckedNames.size(), total, needsReanalysis);
+    }
+
+    private Integer readScore(JsonNode node) {
+        return node.isIntegralNumber() && node.canConvertToInt() ? node.asInt() : null;
+    }
+
+    private boolean rankingNeedsReanalysis(PlanHouseEvaluationRow row, Map<String, String> observations) {
+        if (row.getCompletedInputSnapshot() == null) {
+            return false;
+        }
+
+        var snapshot = objectMapper.readTree(row.getCompletedInputSnapshot());
+        if (!Objects.requireNonNullElse(row.getMemo(), "").equals(snapshot.path("memo").asText(""))) {
+            return true;
+        }
+
+        for (JsonNode previous : snapshot.path("checklist")) {
+            String key = previous.path("key").asText();
+            if (!observations.containsKey(key)
+                    || !Objects.equals(observations.get(key), previous.path("observation").asText(null))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private PlanHouseRankingResponse.Item toRankingItem(RankedEvaluation ranked, RankingInput input) {
+        var row = input.row();
+        var evaluation = ranked.evaluation();
+        boolean visited = row.getVisitId() != null;
+        String stage = !visited ? "SAVED" : row.getCompletedAnalysisId() == null ? "VISITED" : "ANALYZED";
+
+        var house = new PlanHouseRankingResponse.House(
+                row.getHouseId(), input.label(), row.getHouseTitle(), row.getDeposit(),
+                row.getMonthlyRent(), row.getArea(), row.getStationWalkMin()
+        );
+
+        Map<Category, BigDecimal> scores = evaluation.categoryScores();
+        var categories = visited ? new PlanHouseRankingResponse.CategoryScores(
+                displayScore(scores.get(Category.COST)),
+                displayScore(scores.get(Category.TRANSIT)),
+                displayScore(scores.get(Category.NOISE)),
+                displayScore(scores.get(Category.LIGHT)),
+                displayScore(scores.get(Category.FACILITY))
+        ) : null;
+
+        var visit = visited ? new PlanHouseRankingResponse.LatestVisit(
+                row.getVisitId(), row.getVisitedOn(), input.checked(), input.total()
+        ) : null;
+
+        var analysis = row.getLatestAnalysisId() == null ? null
+                : new PlanHouseRankingResponse.LatestAnalysis(
+                        row.getLatestAnalysisId(), row.getLatestAnalysisStatus(), input.needsReanalysis()
+                );
+
+        Integer fillRate = null;
+        if (visited) {
+            fillRate = input.total() == 0 ? 0 : (int) (100L * input.checked() / input.total());
+        }
+
+        String nextAction = switch (stage) {
+            case "SAVED" -> "RECORD_VISIT";
+            case "VISITED" -> "ANALYZE";
+            default -> evaluation.provisional() ? "REVISIT" : "VIEW_ANALYSIS";
+        };
+        if ("PENDING".equals(row.getLatestAnalysisStatus()) || "RUNNING".equals(row.getLatestAnalysisStatus())) {
+            nextAction = "VIEW_ANALYSIS";
+        }
+
+        return new PlanHouseRankingResponse.Item(
+                row.getPlanHouseId(), ranked.rank(), evaluation.provisional(), house, stage,
+                displayScore(evaluation.totalScore()), fillRate, categories, input.uncheckedNames(),
+                visit, analysis, nextAction
+        );
+    }
+
+    private Integer displayScore(BigDecimal score) {
+        return score == null ? null : score.setScale(0, RoundingMode.HALF_UP).intValueExact();
+    }
+
+    private record RankingInput(
+            PlanHouseEvaluationRow row,
+            String label,
+            List<ChecklistItem> checklist,
+            List<String> uncheckedNames,
+            int checked,
+            int total,
+            boolean needsReanalysis
+    ) {}
 
 	// #16 플랜에 매물 담기
 	@Override

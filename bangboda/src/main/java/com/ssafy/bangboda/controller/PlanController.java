@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.bangboda.dto.HouseItem;
 import com.ssafy.bangboda.dto.IdResponse;
+import com.ssafy.bangboda.dto.PlanHouseRankingResponse;
 import com.ssafy.bangboda.dto.PageResponse;
 import com.ssafy.bangboda.dto.PlanRequest;
 import com.ssafy.bangboda.dto.PlanResponse;
@@ -69,6 +70,16 @@ public class PlanController {
 		planService.delete(memberId, planId);
 		return ResponseEntity.noContent().build();
 	}
+
+    // #14 GET /api/plans/{planId}/houses
+    @GetMapping("/{planId}/houses")
+    public PlanHouseRankingResponse getHouseRankings(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable("planId") Long planId,
+            @RequestParam(name = "sort", defaultValue = "RECOMMEND") String sort
+    ) {
+        return planService.getHouseRankings(memberId, planId, sort);
+    }
 
 	// #16 POST /api/plans/{planId}/houses : 담기 → 201 { planHouseId, label }
 	@PostMapping("/{planId}/houses")
