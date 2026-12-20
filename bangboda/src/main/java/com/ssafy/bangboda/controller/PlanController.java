@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ssafy.bangboda.dto.HouseItem;
 import com.ssafy.bangboda.dto.IdResponse;
 import com.ssafy.bangboda.dto.PlanHouseRankingResponse;
+import com.ssafy.bangboda.dto.PageResponse;
 import com.ssafy.bangboda.dto.PlanRequest;
 import com.ssafy.bangboda.dto.PlanResponse;
 import com.ssafy.bangboda.dto.PlanSummaryResponse;
@@ -93,5 +95,15 @@ public class PlanController {
 			@PathVariable Long planId, @PathVariable Long houseId) {
 		planService.removeHouse(memberId, planId, houseId);
 		return ResponseEntity.noContent().build();
+	}
+
+	// #15 GET /api/plans/{planId}/matching-houses?sort=RENT&page=1&size=10 : 플랜 조건에 맞는 매물
+	@GetMapping("/{planId}/matching-houses")
+	public ResponseEntity<PageResponse<HouseItem>> getMatchingHouses(@AuthenticationPrincipal Long memberId,
+			@PathVariable Long planId,
+			@RequestParam(defaultValue = "RENT") String sort, // 안 보내면 기본값
+			@RequestParam(defaultValue = "1") int page,
+			@RequestParam(defaultValue = "10") int size) {
+		return ResponseEntity.ok(planService.getMatchingHouses(memberId, planId, sort, page, size));
 	}
 }

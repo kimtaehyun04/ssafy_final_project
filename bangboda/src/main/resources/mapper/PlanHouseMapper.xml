@@ -80,4 +80,10 @@
         ORDER BY ph.id ASC
     </select>
 
+	<!-- 이 플랜에 이 매물을 담았으면 담기 번호, 아니면 결과 없음 → null -->
+	<select id="findId" resultType="long">
+		SELECT id FROM plan_house
+		WHERE plan_id = #{planId} AND house_id = #{houseId}
+	</select>
+
 </mapper>

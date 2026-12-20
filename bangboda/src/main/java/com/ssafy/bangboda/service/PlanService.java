@@ -3,6 +3,9 @@ package com.ssafy.bangboda.service;
 import java.util.List;
 
 import com.ssafy.bangboda.dto.PlanHouseRankingResponse;
+import com.ssafy.bangboda.dto.HouseItem;
+import com.ssafy.bangboda.dto.PageResponse;
+
 import com.ssafy.bangboda.dto.PlanRequest;
 import com.ssafy.bangboda.dto.PlanResponse;
 import com.ssafy.bangboda.dto.PlanSummaryResponse;
@@ -24,4 +27,6 @@ public interface PlanService {
 	void removeHouse(Long memberId, Long planId, Long houseId);           // #17 빼기
 
     PlanHouseRankingResponse getHouseRankings(Long memberId, Long planId, String sort);
+	// #15 이 플랜 조건에 맞는 매물 (+담겼는지)
+	PageResponse<HouseItem> getMatchingHouses(Long memberId, Long planId, String sort, int page, int size);
 }

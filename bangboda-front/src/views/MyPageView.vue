@@ -1,26 +1,121 @@
 <script setup>
-// 와이어프레임: mypage  (API #2 내 정보, #3 닉네임 수정, #4 탈퇴, #26~29 후기 공개)
-// 지금은 #2 만 불러와서 "토큰이 붙어서 잘 나가는지" 확인하는 용도
+// 와이어프레임: mypage  (API #2 내 정보, #3 닉네임 수정, #4 탈퇴)
+// 후기 공개 설정(#26~29)은 태현 WBS 9.1 → 아래 자리에 넣기
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { updateNickname, withdraw } from '../api/members.js'
 import { useAuthStore } from '../stores/auth.js'
 
 const auth = useAuthStore()
-const errorMessage = ref('')
+const router = useRouter()
 
+const editing = ref(false)   // 닉네임 고치는 중인지
+const nickname = ref('')
+const error = ref('')
+const saving = ref(false)
+
+// 들어올 때마다 최신 정보(활동 숫자 포함) 다시 받기
 onMounted(async () => {
   try {
     await auth.fetchMe()
   } catch (e) {
-    errorMessage.value = e.message
+    error.value = e.message
   }
 })
+
+function startEdit() {
+  nickname.value = auth.member.nickname
+  editing.value = true
+}
+
+// #3 닉네임 저장 → 응답이 #2와 같은 모양이라 그대로 바꿔 끼움
+async function saveNickname() {
+  const name = nickname.value.trim()
+  if (name.length < 1 || name.length > 30) return (error.value = '닉네임은 1~30자로 입력해 주세요.')
+  saving.value = true
+  error.value = ''
+  try {
+    auth.member = await updateNickname(name)
+    editing.value = false
+  } catch (e) {
+    error.value = e.message
+  } finally {
+    saving.value = false
+  }
+}
+
+async function onLogout() {
+  await auth.logout()
+  router.push({ name: 'home' })
+}
+
+// #4 탈퇴: 되돌릴 수 없어서 한 번 더 물어봄
+async function onWithdraw() {
+  const ok = window.confirm('정말 탈퇴할까요?\n플랜, 담은 매물, 방문 기록, AI 분석, 공개한 후기가 모두 지워지고 되돌릴 수 없어요.')
+  if (!ok) return
+  try {
+    await withdraw()
+    auth.clear() // 서버가 쿠키도 지워 줌, 화면의 로그인 상태도 비우기
+    alert('탈퇴했어요. 그동안 고마웠어요.')
+    router.push({ name: 'home' })
+  } catch (e) {
+    alert(e.message)
+  }
+}
 </script>
 
 <template>
   <section>
     <h1>마이페이지</h1>
-    <pre v-if="auth.member">{{ auth.member }}</pre>
-    <p v-if="errorMessage" style="color: #d33">{{ errorMessage }}</p>
-    <p class="todo">TODO: 닉네임 수정(#3), 활동 요약, 후기 공개 설정(#26~29), 회원 탈퇴(#4)</p>
+    <p v-if="error" class="error">{{ error }}</p>
+
+    <template v-if="auth.member">
+      <!-- 내 정보 -->
+      <div class="card">
+        <div v-if="!editing" class="between">
+          <div>
+            <p class="nick">{{ auth.member.nickname }}</p>
+            <p class="muted">{{ auth.member.email }} · {{ auth.member.joinedAt }} 가입</p>
+          </div>
+          <button class="btn" @click="startEdit">닉네임 수정</button>
+        </div>
+        <form v-else class="row" @submit.prevent="saveNickname">
+          <input v-model="nickname" maxlength="30" class="grow" />
+          <button type="button" class="btn" @click="editing = false">취소</button>
+          <button type="submit" class="btn primary" :disabled="saving">저장</button>
+        </form>
+      </div>
+
+      <!-- 활동 요약 -->
+      <div class="card stats">
+        <RouterLink to="/plans"><b>{{ auth.member.planCount }}</b><span>플랜</span></RouterLink>
+        <div><b>{{ auth.member.visitCount }}</b><span>방문 기록</span></div>
+        <div><b>{{ auth.member.publicReviewCount }}</b><span>공개 후기</span></div>
+      </div>
+
+      <!-- 후기 공개 설정 (#26~29) : 태현 WBS 9.1 -->
+      <div class="card">
+        <h2>내 방문 기록·후기 공개 설정</h2>
+        <p class="todo">TODO(태현): #26 목록, #27~29 공개·수정·삭제</p>
+      </div>
+
+      <div class="row bottom">
+        <button class="btn" @click="onLogout">로그아웃</button>
+        <button class="btn danger" @click="onWithdraw">회원 탈퇴</button>
+      </div>
+    </template>
   </section>
 </template>
+
+<style scoped>
+h2 { font-size: 16px; margin: 0 0 8px; }
+.nick { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+.card p { margin: 0; }
+.grow { flex: 1; }
+.stats { display: flex; justify-content: space-around; text-align: center; margin-top: 12px; }
+.stats > * { display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
+.stats b { font-size: 22px; }
+.stats span { font-size: 13px; color: #888; }
+.card + .card { margin-top: 12px; }
+.bottom { justify-content: flex-end; margin-top: 16px; }
+</style>

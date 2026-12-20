@@ -31,4 +31,6 @@ public interface PlanHouseDao {
     List<PlanHouseEvaluationRow> findEvaluationRows(
             @Param("planId") Long planId
     );
+
+	Long findId(@Param("planId") Long planId, @Param("houseId") Long houseId); // 담기 번호 (안 담았으면 null)
 }
