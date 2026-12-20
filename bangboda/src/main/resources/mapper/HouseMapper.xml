@@ -22,4 +22,75 @@
   <select id="existsById" resultType="boolean">
     SELECT COUNT(*) > 0 FROM house WHERE id = #{id}
   </select>
+
+  <!-- ===== 검색 조건 (목록 #5·개수 #6·플랜 매물 #15가 같이 씀) =====
+       <sql>로 한 번만 적고 <include>로 붙여 넣기. <where>는 조건이 하나라도 있으면 WHERE를 붙이고 맨 앞 AND를 지워 줌.
+       <if>는 값이 왔을 때만 그 줄을 넣음 → 안 보낸 조건은 "상관없음" -->
+  <sql id="searchWhere">
+    <where>
+      <if test="keyword != null and keyword != ''">
+        AND (h.region LIKE CONCAT('%', #{keyword}, '%')
+          OR h.nearest_station LIKE CONCAT('%', #{keyword}, '%')
+          OR h.title LIKE CONCAT('%', #{keyword}, '%'))
+      </if>
+      <if test="depositMaxWon != null"> AND h.deposit &lt;= #{depositMaxWon} </if>
+      <if test="rentMaxWon != null"> AND h.rent &lt;= #{rentMaxWon} </if>
+      <if test="housingTypes != null">
+        AND h.housing_type IN
+        <foreach item="t" collection="housingTypes" open="(" separator="," close=")">#{t}</foreach>
+      </if>
+      <!-- 값이 없는(NULL) 매물은 빼지 않고 남김 → Service가 "추가 확인 필요"로 표시 -->
+      <if test="areaMin != null"> AND (h.area &gt;= #{areaMin} OR h.area IS NULL) </if>
+      <if test="walkMinMax != null"> AND (h.station_walk_min &lt;= #{walkMinMax} OR h.station_walk_min IS NULL) </if>
+      <if test="excludeLowFloor != null and excludeLowFloor"> AND (h.floor &gt;= 2 OR h.floor IS NULL) </if>
+      <if test="recentMonths != null"> AND h.contract_date &gt;= DATE_SUB(CURDATE(), INTERVAL #{recentMonths} MONTH) </if>
+      <if test="hasReview != null and hasReview"> AND EXISTS (SELECT 1 FROM review r WHERE r.house_id = h.id) </if>
+      <!-- 지도 영역: 좌표 없는 매물은 BETWEEN에서 자연히 빠짐 -->
+      <if test="mapArea">
+        AND h.latitude BETWEEN #{swLat} AND #{neLat}
+        AND h.longitude BETWEEN #{swLng} AND #{neLng}
+      </if>
+    </where>
+  </sql>
+
+  <!-- #5·#15 목록 한 쪽 -->
+  <select id="search" resultType="com.ssafy.bangboda.dto.HouseRow">
+    SELECT h.*,
+      (SELECT COUNT(*) FROM review r WHERE r.house_id = h.id) AS review_count
+      <if test="planId != null">
+        , ph.id AS plan_house_id
+        <!-- 담은 순서 = 이 플랜에서 내 번호 이하인 줄 수 (3 → Service가 "C"로 바꿈) -->
+        , (SELECT COUNT(*) FROM plan_house p2 WHERE p2.plan_id = #{planId} AND p2.id &lt;= ph.id) AS saved_order
+      </if>
+    FROM house h
+    <if test="planId != null">
+      <!-- LEFT JOIN: 안 담은 매물도 남기고, 담았으면 ph 칸이 채워짐 -->
+      LEFT JOIN plan_house ph ON ph.house_id = h.id AND ph.plan_id = #{planId}
+    </if>
+    <include refid="searchWhere"/>
+    ORDER BY
+    <choose>
+      <when test="sort == 'DEPOSIT'"> h.deposit ASC, h.rent ASC </when>
+      <when test="sort == 'STATION'"> h.station_walk_min IS NULL, h.station_walk_min ASC </when>
+      <when test="sort == 'AREA'"> h.area DESC </when>
+      <when test="sort == 'LATEST'"> h.contract_date DESC </when>
+      <otherwise> h.rent ASC, h.deposit ASC </otherwise>
+    </choose>
+    , h.id ASC
+    LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <!-- #5 totalCount·#6 개수 -->
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM house h
+    <include refid="searchWhere"/>
+  </select>
+
+  <!-- #7 매물 하나 + 후기 수 -->
+  <select id="findById" resultType="com.ssafy.bangboda.dto.HouseRow">
+    SELECT h.*,
+      (SELECT COUNT(*) FROM review r WHERE r.house_id = h.id) AS review_count
+    FROM house h
+    WHERE h.id = #{id}
+  </select>
 </mapper>

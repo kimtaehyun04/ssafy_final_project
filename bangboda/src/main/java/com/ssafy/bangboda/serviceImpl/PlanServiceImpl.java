@@ -25,6 +25,11 @@ import com.ssafy.bangboda.dao.PlanHouseDao;
 import com.ssafy.bangboda.dto.SaveHouseResponse;
 import com.ssafy.bangboda.model.PlanHouse;
 
+import com.ssafy.bangboda.dto.HouseItem;
+import com.ssafy.bangboda.dto.HouseSearchCondition;
+import com.ssafy.bangboda.dto.PageResponse;
+import com.ssafy.bangboda.service.HouseService;
+
 @Service
 @RequiredArgsConstructor
 public class PlanServiceImpl implements PlanService {
@@ -34,6 +39,7 @@ public class PlanServiceImpl implements PlanService {
 
 	private final PlanHouseDao planHouseDao; // 담기 장부 일꾼
 	private final HouseDao houseDao; // 매물 일꾼 (있는지 확인용)
+	private final HouseService houseService; // #15: 매물 검색(#5)을 그대로 빌려 씀
 	// #10 플랜 만들기
 
 	@Override
@@ -141,6 +147,25 @@ public class PlanServiceImpl implements PlanService {
 		if (planHouseDao.delete(planId, houseId) == 0) {
 			throw new ApiException(HttpStatus.NOT_FOUND, "HOUSE_NOT_FOUND", "이 플랜에 담긴 매물이 아니에요.");
 		}
+	}
+
+	// #15 이 플랜 조건에 맞는 매물
+	@Override
+	public PageResponse<HouseItem> getMatchingHouses(Long memberId, Long planId, String sort, int page, int size) {
+		Plan plan = findMyPlan(memberId, planId); // 내 플랜인가?
+		RequiredConditions c = objectMapper.readValue(plan.getRequiredConditions(), RequiredConditions.class);
+
+		// 플랜 필수 조건 → 매물 검색 조건 상자로 옮겨 담기
+		HouseSearchCondition cond = new HouseSearchCondition();
+		cond.setKeyword(c.region());       // "역삼동" → 지역 검색어
+		cond.setDepositMax(c.depositMax());
+		cond.setRentMax(c.rentMax());
+		cond.setAreaMin(c.areaMin());
+		cond.setSort(sort);
+		cond.setPage(page);
+		cond.setSize(size);
+		cond.setPlanId(planId);            // 담겼는지·라벨도 같이 알려 줘
+		return houseService.search(cond);  // #5와 똑같은 검색
 	}
 
 	// 순서 → 알파벳: 1 → "A", 2 → "B", 3 → "C" ('A'에 순서-1을 더함)

@@ -4,3 +4,24 @@ a { color: inherit; }
 .page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
 .todo { color: #888; font-size: 14px; }
 button { cursor: pointer; }
+
+/* ---- 여러 화면이 같이 쓰는 모양 ---- */
+h1 { font-size: 24px; margin: 0 0 16px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card { border: 1px solid #e5e5e5; border-radius: 10px; padding: 14px 16px; background: #fff; }
+.card + .card { margin-top: 10px; }
+.muted { color: #888; font-size: 14px; }
+.error { color: #d33; }
+.btn { padding: 8px 14px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font-size: 14px; text-decoration: none; display: inline-block; }
+.btn.primary { background: #2f6fed; border-color: #2f6fed; color: #fff; }
+.btn.danger { color: #d33; border-color: #f0b4b4; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f1f3f5; font-size: 12px; }
+.chip.warn { background: #fff4e5; color: #b35c00; }
+.chip.ok { background: #e7f5ec; color: #1e7a3c; }
+.chip.bad { background: #fdecec; color: #c62828; }
+input, select { padding: 7px 9px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.between > h1 { margin: 0; }
+.between:has(> h1) { margin-bottom: 16px; }

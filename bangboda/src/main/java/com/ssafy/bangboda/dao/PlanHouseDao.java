@@ -15,4 +15,6 @@ public interface PlanHouseDao {
 	int countUpTo(@Param("planId") Long planId, @Param("planHouseId") Long planHouseId); // 몇 번째로 담았나
 
 	int delete(@Param("planId") Long planId, @Param("houseId") Long houseId); // 빼기 (지운 줄 수)
+
+	Long findId(@Param("planId") Long planId, @Param("houseId") Long houseId); // 담기 번호 (안 담았으면 null)
 }
