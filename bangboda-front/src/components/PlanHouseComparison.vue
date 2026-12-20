@@ -220,9 +220,23 @@ async function runAction(item, event) {
             {{ item.latestVisit.total }}개 중 {{ item.latestVisit.checked }}개 확인
           </p>
 
-          <p v-if="item.latestVisit && item.uncheckedNames?.length" class="muted">
-            미확인 항목 {{ item.uncheckedNames.join(', ') }}
-          </p>
+          <div v-if="item.latestVisit && item.uncheckedNames?.length" class="unchecked-notice">
+            <p><strong>미확인 항목 {{ item.uncheckedNames.length }}개</strong></p>
+            <p>{{ item.uncheckedNames.join(', ') }}</p>
+            <p v-if="item.provisional && item.fillRate != null && item.fillRate < rankings.provisionalThreshold">
+              현재 확인율 {{ item.fillRate }}% · 순위 산정 기준 {{ rankings.provisionalThreshold }}%
+            </p>
+            <RouterLink
+              class="btn"
+              :to="{
+                name: 'visit-record',
+                params: { visitId: String(item.latestVisit.id) },
+                query: { filter: 'unchecked' },
+              }"
+            >
+              미확인 항목 확인하기
+            </RouterLink>
+          </div>
 
           <p v-if="item.latestAnalysis" class="muted">
             {{ analysisStatuses[item.latestAnalysis.status] ?? item.latestAnalysis.status }}
@@ -243,7 +257,7 @@ async function runAction(item, event) {
           </form>
 
           <button
-            v-else-if="actionLabel(item)"
+            v-else-if="actionLabel(item) && !(item.nextAction === 'REVISIT' && item.latestVisit && item.uncheckedNames?.length)"
             type="button"
             class="btn"
             :disabled="pendingHouseId != null"
@@ -300,5 +314,15 @@ async function runAction(item, event) {
 .score-grid dd {
   margin: 4px 0 0;
   font-weight: 600;
+}
+.unchecked-notice {
+  margin: 12px 0;
+  padding: 12px;
+  background: #f5f7fa;
+  border-radius: 8px;
+}
+
+.unchecked-notice p {
+  margin: 0 0 8px;
 }
 </style>

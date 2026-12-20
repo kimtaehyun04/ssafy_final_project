@@ -1,12 +1,13 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
 import { requestAnalysis } from '../api/analyses.js'
 import { deleteVisit, getVisit, updateVisit } from '../api/visits.js'
 
 const props = defineProps({ visitId: { type: String, required: true } })
 const router = useRouter()
+const route = useRoute()
 
 const visit = ref(null)
 const loading = ref(false)
@@ -15,6 +16,18 @@ const startingAnalysis = ref(false)
 const error = ref('')
 const saveState = ref('')
 const progress = ref(0)
+const checklistFilter = ref('all')
+const savedUncheckedKeys = ref(new Set())
+
+const visibleChecklist = computed(() => {
+  const items = visit.value?.checklist ?? []
+  if (checklistFilter.value === 'all') return items
+  return items.filter(item => savedUncheckedKeys.value.has(item.key))
+})
+
+watch([() => props.visitId, () => route.query.filter], ([, filter]) => {
+  checklistFilter.value = filter === 'unchecked' ? 'unchecked' : 'all'
+}, { immediate: true })
 
 const observations = [
   { value: 'GOOD', label: '좋음' },
@@ -42,6 +55,9 @@ watch(() => props.visitId, async id => {
     if (version !== loadVersion) return
     visit.value = result
     progress.value = countChecked(result.checklist)
+    savedUncheckedKeys.value = new Set(
+      result.checklist.filter(item => !item.infoOnly && item.observation == null).map(item => item.key),
+    )
   } catch (err) {
     if (version === loadVersion) error.value = err.message
   } finally {
@@ -91,6 +107,18 @@ async function save() {
       const result = await updateVisit(current.id, payload)
       current.updatedAt = result.updatedAt
       current.needsReanalysis = result.needsReanalysis
+
+      if (batch.checklist) {
+        for (const item of current.checklist) {
+          const change = batch.checklist.get(item.key)
+          if (!change || item.infoOnly) continue
+          if (change.observation == null) {
+            savedUncheckedKeys.value.add(item.key)
+          } else {
+            savedUncheckedKeys.value.delete(item.key)
+          }
+        }
+      }
       saveState.value = Object.keys(pending).length ? '저장 대기 중' : '저장됨'
       return true
     } catch (err) {
@@ -185,7 +213,19 @@ async function removeVisit() {
 
       <fieldset :disabled="deleting || startingAnalysis">
         <legend>체크리스트</legend>
-        <div v-for="item in visit.checklist" :key="item.key">
+        <label>
+          표시 항목
+          <select v-model="checklistFilter">
+            <option value="all">전체 보기</option>
+            <option value="unchecked">미확인 항목만 보기</option>
+          </select>
+        </label>
+        <p role="status">저장 기준 미확인 {{ savedUncheckedKeys.size }}개</p>
+        <p v-if="checklistFilter === 'unchecked' && !visibleChecklist.length">
+          미확인 평가 항목이 없습니다. 전체 보기에서 저장한 항목을 다시 수정할 수 있어요.
+        </p>
+
+        <div v-for="item in visibleChecklist" :key="item.key">
           <label>
             {{ item.name }}
             <select :value="item.observation ?? ''" @change="setObservation(item, $event.target.value)">
