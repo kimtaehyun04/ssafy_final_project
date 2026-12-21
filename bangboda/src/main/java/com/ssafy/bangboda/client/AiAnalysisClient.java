@@ -28,7 +28,11 @@ public class AiAnalysisClient {
                 .body(AnalyzeResponse.class);
     }
 
-    public record AnalyzeRequest(List<ChecklistItem> checklist, String memo) {}
+    public record AnalyzeRequest(List<ChecklistItem> checklist, String memo, List<PhotoInput> photos) {}
+
+    public record PhotoInput(String photoId, String mimeType, String imageBase64) {}
+
+    public record AnalysisSnapshot(List<ChecklistItem> checklist, String memo, List<Long> photoIds) {}
 
     public record ChecklistItem(
             String key, 
@@ -37,7 +41,11 @@ public class AiAnalysisClient {
             String observation
     ) {}
 
-    public record AnalyzeResponse(List<AnalyzedItem> items, List<String> tips) {}
+    public record AnalyzeResponse(List<AnalyzedItem> items, List<String> tips,
+                                  List<PhotoFinding> photoFindings) {}
+
+    public record PhotoFinding(String photoId, String itemKey, String observation,
+                               String memoQuote, boolean mismatch, String reason) {}
 
     public record AnalyzedItem(
             String key,

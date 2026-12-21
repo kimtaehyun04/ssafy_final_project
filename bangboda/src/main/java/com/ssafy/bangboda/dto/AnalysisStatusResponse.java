@@ -9,5 +9,6 @@ public record AnalysisStatusResponse(
         String memo,
         JsonNode items,
         JsonNode tips,
+        JsonNode photoFindings,
         String errorMessage
 ) {}

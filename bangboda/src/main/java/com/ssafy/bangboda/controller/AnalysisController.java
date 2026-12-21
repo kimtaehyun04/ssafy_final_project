@@ -65,6 +65,7 @@ public class AnalysisController {
 
         JsonNode items = objectMapper.createArrayNode();
         JsonNode tips = objectMapper.createArrayNode();
+        JsonNode photoFindings = objectMapper.createArrayNode();
         String memo = null;
 
         if ("COMPLETED".equals(analysis.getStatus())) {
@@ -74,6 +75,7 @@ public class AnalysisController {
 
             items = mergeScores(result.path("items"), visit.checklist());
             tips = result.get("tips");
+            if (result.path("photoFindings").isArray()) photoFindings = result.get("photoFindings");
             memo = snapshot.path("memo").asText("");
         }
 
@@ -84,6 +86,7 @@ public class AnalysisController {
                 memo,
                 items,
                 tips,
+                photoFindings,
                 analysis.getErrorMessage()
         );
     }

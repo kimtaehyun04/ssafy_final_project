@@ -174,6 +174,22 @@ async function retryAnalysis() {
           </table>
         </div>
 
+        <section v-if="analysis.photoFindings?.length" class="card" aria-labelledby="photo-findings-title">
+          <h2 id="photo-findings-title">사진에서 확인한 내용</h2>
+          <article
+            v-for="finding in analysis.photoFindings"
+            :key="`${finding.photoId}-${finding.itemKey}`"
+          >
+            <h3>{{ analysis.items.find(item => item.key === finding.itemKey)?.name || finding.itemKey }}</h3>
+            <p>{{ finding.observation }}</p>
+            <div v-if="finding.mismatch">
+              <strong>사진과 메모의 내용이 달라요</strong>
+              <blockquote v-if="finding.memoQuote">{{ finding.memoQuote }}</blockquote>
+              <p v-if="finding.reason">{{ finding.reason }}</p>
+            </div>
+          </article>
+        </section>
+
         <div v-if="analysis.tips?.length" class="card tips">
           <h2>추가로 확인해 보세요</h2>
           <ul>

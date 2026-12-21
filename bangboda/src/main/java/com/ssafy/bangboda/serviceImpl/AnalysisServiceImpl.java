@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ssafy.bangboda.client.AiAnalysisClient.AnalyzeRequest;
+import com.ssafy.bangboda.client.AiAnalysisClient.AnalysisSnapshot;
 import com.ssafy.bangboda.client.AiAnalysisClient.ChecklistItem;
 import com.ssafy.bangboda.dao.AiAnalysisDao;
 import com.ssafy.bangboda.model.AiAnalysis;
@@ -22,15 +22,18 @@ import tools.jackson.databind.ObjectMapper;
 public class AnalysisServiceImpl implements AnalysisService {
 
     private final AiAnalysisDao dao;
+    private final VisitPhotoService photos;
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     public AnalysisServiceImpl(
             AiAnalysisDao dao,
+            VisitPhotoService photos,
             ObjectMapper objectMapper,
             ApplicationEventPublisher eventPublisher
     ) {
         this.dao = dao;
+        this.photos = photos;
         this.objectMapper = objectMapper;
         this.eventPublisher = eventPublisher;
     }
@@ -53,6 +56,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         }
 
         var request = createSnapshot(
+                visitId,
                 (String) visit.get("checklist"),
                 (String) visit.get("memo")
         );
@@ -87,7 +91,7 @@ public class AnalysisServiceImpl implements AnalysisService {
         return analysis;
     }
 
-    private AnalyzeRequest createSnapshot(String checklistJson, String memo) {
+    private AnalysisSnapshot createSnapshot(Long visitId, String checklistJson, String memo) {
         JsonNode checklist = objectMapper.readTree(checklistJson);
         if (checklist == null || !checklist.isArray()) {
             throw new IllegalStateException("저장된 방문 체크리스트 형식이 잘못됐습니다.");
@@ -103,7 +107,7 @@ public class AnalysisServiceImpl implements AnalysisService {
             ));
         }
 
-        return new AnalyzeRequest(items, memo == null ? "" : memo);
+        return new AnalysisSnapshot(items, memo == null ? "" : memo, photos.consentedIds(visitId));
     }
 
     private String requiredText(JsonNode item, String field) {

@@ -40,6 +40,7 @@ public class VisitServiceImpl implements VisitService {
 
 
     private final VisitDao visitDao;
+    private final VisitPhotoService visitPhotos;
     private final PlanHouseDao planHouseDao;
     private final ObjectMapper objectMapper;
 
@@ -137,6 +138,7 @@ public class VisitServiceImpl implements VisitService {
         lockOwnedVisit(visitId, memberId);
         visitDao.unlinkReviews(visitId);
         visitDao.deleteAnalyses(visitId);
+        visitPhotos.removeFilesAfterVisitDelete(visitId);
         visitDao.deletePhotos(visitId);
         visitDao.delete(visitId);
     }

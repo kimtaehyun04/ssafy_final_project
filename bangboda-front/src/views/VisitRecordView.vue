@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
+import VisitPhotos from '../components/VisitPhotos.vue'
 import { requestAnalysis } from '../api/analyses.js'
 import { deleteVisit, getVisit, updateVisit } from '../api/visits.js'
 
@@ -13,6 +14,10 @@ const visit = ref(null)
 const loading = ref(false)
 const deleting = ref(false)
 const startingAnalysis = ref(false)
+const photoBusy = ref(false)
+const photosChanged = ref(false)
+const canReanalyze = computed(() => visit.value?.latestAnalysis?.status === 'COMPLETED'
+  && (visit.value.needsReanalysis || photosChanged.value || visit.value.photos?.some(photo => photo.aiConsent)))
 const error = ref('')
 const saveState = ref('')
 const progress = ref(0)
@@ -55,6 +60,8 @@ watch(() => props.visitId, async id => {
   const version = ++loadVersion
   loading.value = true
   visit.value = null
+  photoBusy.value = false
+  photosChanged.value = false
   error.value = ''
   saveState.value = ''
   try {
@@ -163,7 +170,7 @@ function openAnalysis(analysisId) {
 }
 
 async function startAnalysis() {
-  if (!visit.value || startingAnalysis.value || deleting.value) return
+  if (!visit.value || startingAnalysis.value || deleting.value || photoBusy.value) return
 
   const current = visit.value
   startingAnalysis.value = true
@@ -172,6 +179,7 @@ async function startAnalysis() {
     const { analysisId, status } = await requestAnalysis(current.id)
     if (current !== visit.value) return
     current.latestAnalysis = { id: analysisId, status }
+    photosChanged.value = false
     await openAnalysis(analysisId)
   } catch (err) {
     if (current === visit.value) error.value = err.message
@@ -187,7 +195,14 @@ onBeforeUnmount(() => {
   loadVersion++
 })
 
+function updatePhotos(photos) {
+  if (!visit.value) return
+  visit.value.photos = photos
+  photosChanged.value = true
+}
+
 async function removeVisit() {
+  if (photoBusy.value) return
   if (!visit.value || !window.confirm('이 방문 기록을 삭제할까요?')) return
   const current = visit.value
   deleting.value = true
@@ -238,25 +253,25 @@ async function removeVisit() {
 
         <div class="buttons">
           <button
-            v-if="!visit.latestAnalysis || (visit.needsReanalysis && visit.latestAnalysis.status === 'COMPLETED')"
-            type="button" class="btn primary" :disabled="deleting || startingAnalysis" @click="startAnalysis"
+            v-if="!visit.latestAnalysis || canReanalyze"
+            type="button" class="btn primary" :disabled="deleting || startingAnalysis || photoBusy" @click="startAnalysis"
           >
             {{ startingAnalysis ? '분석 접수 중' : visit.latestAnalysis ? '다시 정리' : 'AI로 정리하기' }}
           </button>
           <button
             v-if="visit.latestAnalysis"
             type="button" class="btn"
-            :class="{ primary: !(visit.needsReanalysis && visit.latestAnalysis.status === 'COMPLETED') }"
+            :class="{ primary: !canReanalyze }"
             :disabled="deleting || startingAnalysis" @click="openAnalysis(visit.latestAnalysis.id)"
           >
             {{ ['PENDING', 'RUNNING'].includes(visit.latestAnalysis.status) ? '분석 진행 상태 보기' : 'AI 정리 결과 보기' }}
           </button>
           <button type="button" class="btn" :disabled="deleting || startingAnalysis" @click="save">저장</button>
-          <button type="button" class="delete" :disabled="deleting || startingAnalysis" @click="removeVisit">방문 기록 삭제</button>
+          <button type="button" class="delete" :disabled="deleting || startingAnalysis || photoBusy" @click="removeVisit">방문 기록 삭제</button>
         </div>
       </aside>
 
-      <!-- 오른쪽: 체크리스트 표 (다른 칸을 누르면 바뀜, 같은 칸을 다시 눌러도 그대로) -->
+      <!-- 오른쪽 체크리스트 표. 선택한 상태를 다시 누르면 미확인으로 돌아갑니다. -->
       <fieldset class="card sheet" :disabled="deleting || startingAnalysis">
         <div class="sheet-head">
           <h2>체크리스트</h2>
@@ -291,7 +306,7 @@ async function removeVisit() {
                 <td v-for="option in observations" :key="option.value">
                   <button type="button" role="radio" class="radio" :class="{ on: item.observation === option.value }"
                     :aria-checked="item.observation === option.value" :aria-label="`${item.name} ${option.label}`"
-                    @click="setObservation(item, option.value)"></button>
+                    @click="setObservation(item, item.observation === option.value ? '' : option.value)"></button>
                 </td>
               </template>
             </tr>
@@ -299,11 +314,22 @@ async function removeVisit() {
         </table>
         <p v-if="checklistFilter === 'unchecked' && !visibleChecklist.length" class="empty">모든 항목을 확인했어요.</p>
       </fieldset>
+      <div class="card visit-photo-card">
+        <VisitPhotos
+          :key="visit.id"
+          :visit-id="visit.id"
+          :photos="visit.photos ?? []"
+          :disabled="deleting || startingAnalysis"
+          @busy="photoBusy = $event"
+          @changed="updatePhotos"
+        />
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+.visit-photo-card { grid-column: 1 / -1; }
 .error-box { padding: 10px 14px; background: #fdecec; color: #c62828; border-radius: 8px; }
 .layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
 .card + .card { margin-top: 0; }
