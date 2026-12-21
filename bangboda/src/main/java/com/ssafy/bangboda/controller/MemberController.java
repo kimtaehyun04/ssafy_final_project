@@ -11,11 +11,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ssafy.bangboda.dto.MemberResponse;
 import com.ssafy.bangboda.dto.NicknameRequest;
+import com.ssafy.bangboda.dto.ReviewVisitListResponse;
 import com.ssafy.bangboda.service.MemberService;
+import com.ssafy.bangboda.service.ReviewService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +28,14 @@ import lombok.RequiredArgsConstructor;
 public class MemberController {
 
 	private final MemberService memberService; // 직원(스프링이 MemberServiceImpl을 꽂아 줌)
+
+	private final ReviewService reviewService;
+
+	@GetMapping("/me/visits")
+	public ReviewVisitListResponse getReviewVisits(@AuthenticationPrincipal Long memberId,
+			@RequestParam(name = "filter", defaultValue = "ALL") String filter) {
+		return reviewService.list(memberId, filter);
+	}
 
 	// #2 GET /api/members/me : 내 정보
 	@GetMapping("/me")

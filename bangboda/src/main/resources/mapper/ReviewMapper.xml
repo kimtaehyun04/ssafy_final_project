@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bangboda.dao.ReviewDao">
+    <sql id="visitQuery">
+        SELECT v.id AS visitId, h.id AS houseId, h.title AS houseTitle,
+               CHAR(64 + (SELECT COUNT(*) FROM plan_house prev
+                           WHERE prev.plan_id = ph.plan_id AND prev.id &lt;= ph.id)) AS label,
+               h.deposit, h.rent AS monthlyRent, h.station_walk_min AS stationWalkMin,
+               p.name AS planName, v.visited_on AS visitedOn, v.near_property AS nearProperty,
+               v.checklist, latest.status AS analysisStatus, completed.id AS completedId,
+               completed.original_result AS originalResult, r.id AS reviewId,
+               r.published_ratings AS publishedRatings, r.content AS comment
+        FROM visit v
+        JOIN plan_house ph ON ph.id = v.plan_house_id
+        JOIN plan p ON p.id = ph.plan_id
+        JOIN house h ON h.id = ph.house_id
+        LEFT JOIN review r ON r.visit_id = v.id AND r.member_id = p.member_id
+        LEFT JOIN ai_analysis latest ON latest.id =
+            (SELECT MAX(id) FROM ai_analysis WHERE visit_id = v.id)
+        LEFT JOIN ai_analysis completed ON completed.id =
+            (SELECT MAX(id) FROM ai_analysis WHERE visit_id = v.id AND status = 'COMPLETED')
+        WHERE p.member_id = #{memberId}
+    </sql>
+
+    <select id="findVisits" resultType="com.ssafy.bangboda.dto.ReviewVisitRow">
+        <include refid="visitQuery"/>
+        ORDER BY v.visited_on DESC, v.id DESC
+    </select>
+
+    <select id="findVisit" resultType="com.ssafy.bangboda.dto.ReviewVisitRow">
+        <include refid="visitQuery"/>
+        AND v.id = #{visitId}
+    </select>
+
+    <select id="findOwned" resultType="com.ssafy.bangboda.model.Review">
+        SELECT id, member_id AS memberId, visit_id AS visitId
+        FROM review
+        WHERE id = #{reviewId} AND member_id = #{memberId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO review (member_id, house_id, visit_id, visited_on, published_ratings, content,
+                            written_near_property, created_at, updated_at)
+        VALUES (#{memberId}, #{houseId}, #{visitId}, #{visitedOn}, #{publishedRatings},
+                #{content,jdbcType=VARCHAR}, #{writtenNearProperty}, NOW(), NOW())
+    </insert>
+
+    <update id="update">
+        UPDATE review
+        SET published_ratings = #{publishedRatings}, content = #{content,jdbcType=VARCHAR}, updated_at = NOW()
+        WHERE id = #{id} AND member_id = #{memberId} AND visit_id = #{visitId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM review WHERE id = #{reviewId} AND member_id = #{memberId}
+    </delete>
+</mapper>
