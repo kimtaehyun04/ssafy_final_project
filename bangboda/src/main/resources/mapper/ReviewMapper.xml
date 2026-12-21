@@ -54,4 +54,14 @@
     <delete id="delete">
         DELETE FROM review WHERE id = #{reviewId} AND member_id = #{memberId}
     </delete>
+    <select id="findPublicByHouseId" resultType="com.ssafy.bangboda.dto.HouseReviewRow">
+        SELECT id, member_id AS memberId, visited_on AS visitedOn,
+               published_ratings AS publishedRatings, content,
+               written_near_property AS writtenNearProperty
+        FROM review
+        WHERE house_id = #{houseId}
+        ORDER BY
+        <if test="onSiteFirst">written_near_property DESC,</if>
+        created_at DESC, id DESC
+    </select>
 </mapper>

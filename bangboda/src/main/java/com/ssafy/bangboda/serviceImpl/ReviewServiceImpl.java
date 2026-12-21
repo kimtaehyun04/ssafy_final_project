@@ -1,6 +1,13 @@
 package com.ssafy.bangboda.serviceImpl;
 
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
+import java.util.TreeMap;
+import com.ssafy.bangboda.common.ChecklistDefinition;
+import com.ssafy.bangboda.dao.HouseDao;
+import com.ssafy.bangboda.dto.HouseReviewRow;
+import com.ssafy.bangboda.dto.HouseReviewsResponse;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +39,50 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class ReviewServiceImpl implements ReviewService {
     private static final Set<String> FILTERS = Set.of("ALL", "PUBLIC", "PRIVATE", "UNAVAILABLE");
+    private static final int CONFLICT_SCORE_GAP = 2;
     private final ReviewDao reviewDao;
+    private final HouseDao houseDao;
+
+    @Override
+    @Transactional(readOnly = true)
+    public HouseReviewsResponse getHouseReviews(Long houseId, Long memberId, String sort) {
+        if (!"LATEST".equals(sort) && !"ON_SITE".equals(sort)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SORT", "후기 정렬을 확인해 주세요.");
+        }
+        if (!houseDao.existsById(houseId)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "HOUSE_NOT_FOUND", "매물을 찾을 수 없어요.");
+        }
+
+        Map<String, IntSummaryStatistics> scoresByKey = new TreeMap<>();
+        List<HouseReviewsResponse.Item> items = new ArrayList<>();
+        for (HouseReviewRow row : reviewDao.findPublicByHouseId(houseId, "ON_SITE".equals(sort))) {
+            List<HouseReviewsResponse.Rating> ratings = new ArrayList<>();
+            JsonNode stored = objectMapper.readTree(row.getPublishedRatings());
+            for (String key : stored.propertyNames()) {
+                Integer score = integer(stored.path(key));
+                if (score == null || score < 1 || score > 5) continue;
+
+                ratings.add(new HouseReviewsResponse.Rating(key, ChecklistDefinition.nameFor(key), score));
+                scoresByKey.computeIfAbsent(key, ignored -> new IntSummaryStatistics()).accept(score);
+            }
+
+            items.add(new HouseReviewsResponse.Item(
+                    row.getId(), YearMonth.from(row.getVisitedOn()).toString(),
+                    row.isWrittenNearProperty(), ratings, row.getContent(),
+                    memberId != null && memberId.equals(row.getMemberId())));
+        }
+
+        List<HouseReviewsResponse.Conflict> conflicts = new ArrayList<>();
+        for (var entry : scoresByKey.entrySet()) {
+            var scores = entry.getValue();
+            if (scores.getCount() >= 2 && scores.getMax() - scores.getMin() >= CONFLICT_SCORE_GAP) {
+                String key = entry.getKey();
+                conflicts.add(new HouseReviewsResponse.Conflict(
+                        key, ChecklistDefinition.nameFor(key), List.of(scores.getMin(), scores.getMax())));
+            }
+        }
+        return new HouseReviewsResponse(conflicts, items);
+    }
     private final ObjectMapper objectMapper;
 
     @Override

@@ -18,3 +18,8 @@ export async function updateReview(reviewId, body) {
 export async function unpublishReview(reviewId) {
   await http.delete(`/reviews/${reviewId}`)
 }
+
+export async function getHouseReviews(houseId, sort = 'LATEST') {
+  const { data } = await http.get(`/houses/${houseId}/reviews`, { params: { sort } })
+  return data
+}
