@@ -306,7 +306,7 @@ async function removeVisit() {
                 <td v-for="option in observations" :key="option.value">
                   <button type="button" role="radio" class="radio" :class="{ on: item.observation === option.value }"
                     :aria-checked="item.observation === option.value" :aria-label="`${item.name} ${option.label}`"
-                    @click="setObservation(item, item.observation === option.value ? '' : option.value)"></button>
+                    @click="setObservation(item, option.value)"></button>
                 </td>
               </template>
             </tr>

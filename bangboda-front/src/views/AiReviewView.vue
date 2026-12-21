@@ -1,9 +1,9 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { getAnalysis, requestAnalysis } from '../api/analyses.js'
-import { updateVisit } from '../api/visits.js'
+import { getVisit, updateVisit } from '../api/visits.js'
 
 const props = defineProps({ analysisId: { type: String, required: true } })
 const router = useRouter()
@@ -16,6 +16,39 @@ const scoreOptions = [1, 2, 3, 4, 5]
 let timer
 let generation = 0
 
+// 분석이 끝나면 담은 매물 비교(플랜 상세)로 보내려고 방문 기록의 플랜 id를 알아 둠
+const planId = ref(null)
+const finishing = ref(false) // "정리 끝! 비교 화면으로 이동해요" 잠깐 보여 주기
+const elapsed = ref(0)
+const isRunning = computed(() => ['PENDING', 'RUNNING'].includes(analysis.value?.status))
+let sawRunning = false
+let finishTimer
+let tick
+
+async function findPlanId(visitId, version) {
+  if (planId.value) return planId.value
+  try {
+    const visit = await getVisit(visitId)
+    if (version === generation) planId.value = visit.plan?.id ?? null
+  } catch {
+    // 못 찾으면 "방문 기록으로" 링크로 대신함
+  }
+  return planId.value
+}
+
+const compareRoute = computed(() => planId.value
+  ? { name: 'plan-detail', params: { planId: String(planId.value) }, hash: '#compare' }
+  : { name: 'visit-record', params: { visitId: String(analysis.value?.visitId) } })
+
+async function goToCompare(visitId, version) {
+  finishing.value = true
+  const id = await findPlanId(visitId, version)
+  if (version !== generation || !id) { finishing.value = false; return }
+  finishTimer = setTimeout(() => {
+    if (version === generation) void router.replace(compareRoute.value)
+  }, 1200)
+}
+
 async function load(id, version) {
   loading.value = true
   error.value = ''
@@ -23,8 +56,14 @@ async function load(id, version) {
     const result = await getAnalysis(id)
     if (version !== generation) return
     analysis.value = result
+    void findPlanId(result.visitId, version)
     if (['PENDING', 'RUNNING'].includes(result.status)) {
+      sawRunning = true
       timer = setTimeout(() => void load(id, version), 2500)
+    } else if (result.status === 'COMPLETED' && sawRunning) {
+      // 이 화면에서 기다리다 끝난 경우에만 바로 비교 화면으로 이동
+      sawRunning = false
+      void goToCompare(result.visitId, version)
     }
   } catch (err) {
     if (version === generation) error.value = err.message
@@ -35,17 +74,25 @@ async function load(id, version) {
 
 function refresh() {
   clearTimeout(timer)
+  clearTimeout(finishTimer)
   return load(props.analysisId, ++generation)
 }
 
 watch(() => props.analysisId, () => {
   analysis.value = null
   busy.value = false
+  sawRunning = false
+  finishing.value = false
+  elapsed.value = 0
+  clearInterval(tick)
+  tick = setInterval(() => { if (isRunning.value) elapsed.value++ }, 1000)
   void refresh()
 }, { immediate: true })
 
 onBeforeUnmount(() => {
   clearTimeout(timer)
+  clearTimeout(finishTimer)
+  clearInterval(tick)
   generation++
 })
 
@@ -96,8 +143,8 @@ async function retryAnalysis() {
 
 <template>
   <section class="ai">
-    <RouterLink v-if="analysis" :to="{ name: 'visit-record', params: { visitId: String(analysis.visitId) } }" class="back">
-      ← 방문 기록으로
+    <RouterLink v-if="analysis" :to="compareRoute" class="back">
+      ← {{ planId ? '담은 매물 비교로' : '방문 기록으로' }}
     </RouterLink>
     <h1>AI 정리 결과</h1>
 
@@ -108,13 +155,20 @@ async function retryAnalysis() {
     </div>
 
     <template v-if="analysis">
-      <!-- 진행 중 -->
-      <div v-if="['PENDING', 'RUNNING'].includes(analysis.status)" class="card state" role="status">
-        <span class="spinner" aria-hidden="true"></span>
-        <div class="grow">
-          <b>{{ analysis.status === 'PENDING' ? '분석을 접수했어요' : 'AI가 방문 기록을 정리하고 있어요' }}</b>
-          <p class="muted">보통 10초 안쪽이에요. 끝나면 저절로 바뀌어요.</p>
-        </div>
+      <!-- 진행 중 (+ 끝나고 비교 화면으로 넘어가기 직전) -->
+      <div v-if="isRunning || finishing" class="card running" role="status">
+        <span v-if="!finishing" class="spinner big" aria-hidden="true"></span>
+        <span v-else class="check" aria-hidden="true">✓</span>
+        <h2>{{ finishing ? '정리가 끝났어요' : analysis.status === 'PENDING' ? '분석을 접수했어요' : 'AI가 방문 기록을 정리하고 있어요' }}</h2>
+        <p class="muted">
+          {{ finishing ? '담은 매물 비교 화면으로 이동해요.' : '메모와 체크리스트를 읽고 항목별 점수를 매기고 있어요. 보통 10초 안쪽이에요.' }}
+        </p>
+        <ol class="steps">
+          <li :class="analysis.status === 'PENDING' && !finishing ? 'now' : 'done'">방문 기록 접수</li>
+          <li :class="finishing ? 'done' : analysis.status === 'RUNNING' ? 'now' : ''">메모·사진 읽고 점수 매기기</li>
+          <li :class="finishing ? 'now' : ''">담은 매물 비교로 이동</li>
+        </ol>
+        <p v-if="!finishing" class="elapsed">{{ elapsed }}초 지났어요 · 이 화면을 떠나도 정리는 계속돼요</p>
       </div>
 
       <!-- 실패 -->
@@ -213,6 +267,20 @@ h2 { font-size: 15px; margin: 0 0 8px; }
 .icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fdecec; color: #c62828; font-weight: 800; flex-shrink: 0; }
 .spinner { width: 26px; height: 26px; border: 3px solid #e5e5e5; border-top-color: #2f6fed; border-radius: 50%; animation: spin 0.9s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.running { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 24px 48px; min-height: 420px; justify-content: center; }
+.running h2 { font-size: 20px; margin: 22px 0 8px; }
+.running > .muted { margin: 0; font-size: 15px; white-space: nowrap; }
+.spinner.big { width: 56px; height: 56px; border-width: 5px; }
+.check { width: 56px; height: 56px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 28px; font-weight: 700; display: grid; place-items: center; }
+.steps { display: flex; gap: 10px; margin: 28px 0 0; padding: 0; list-style: none; counter-reset: step; flex-wrap: wrap; justify-content: center; }
+.steps li { white-space: nowrap; counter-increment: step; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--fill); color: var(--faint); font-size: 14px; font-weight: 500; }
+.steps li::before { content: counter(step); width: 20px; height: 20px; border-radius: 50%; background: #d1d6db; color: #fff; font-size: 12px; display: grid; place-items: center; }
+.steps li.now { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.steps li.now::before { background: var(--blue); }
+.steps li.done { color: var(--text); }
+.steps li.done::before { content: '✓'; background: var(--green); }
+.elapsed { margin: 22px 0 0; font-size: 13px; color: var(--faint); }
 
 .summary { display: flex; gap: 24px; align-items: center; padding: 18px 22px; }
 .avg { text-align: center; min-width: 90px; }

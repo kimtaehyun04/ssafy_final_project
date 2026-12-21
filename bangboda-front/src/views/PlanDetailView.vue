@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { getPlan } from '../api/plans.js'
 import MatchingHouses from '../components/MatchingHouses.vue'
@@ -12,6 +13,7 @@ const props = defineProps({
 const plan = ref(null)
 const error = ref('')
 const comparisonRefreshKey = ref(0)
+const route = useRoute()
 
 const weightNames = {
   cost: '비용',
@@ -35,6 +37,11 @@ watch(
     try {
       const result = await getPlan(planId)
       if (active) plan.value = result
+      // AI 정리 결과에서 넘어오면(#compare) 담은 매물 비교 칸으로 바로 내려 줌
+      if (active && route.hash === '#compare') {
+        await nextTick()
+        document.getElementById('compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
     } catch (err) {
       if (active) error.value = err.message || '플랜을 불러오지 못했습니다.'
     }
@@ -93,7 +100,7 @@ function onHousesChanged() {
         </p>
       </div>
 
-      <div class="card">
+      <div id="compare" class="card compare-card">
         <PlanHouseComparison
           :plan-id="props.planId"
           :refresh-key="comparisonRefreshKey"
@@ -108,6 +115,7 @@ function onHousesChanged() {
 </template>
 
 <style scoped>
+.compare-card { scroll-margin-top: 80px; }
 .weights {
   display: flex;
   flex-wrap: wrap;
