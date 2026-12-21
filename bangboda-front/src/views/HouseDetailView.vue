@@ -3,6 +3,7 @@
 // 로그인 안 해도 볼 수 있음. 로그인했으면 "어느 플랜 기준으로 볼지" 고르고 담기/빼기
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import HouseReviews from '../components/HouseReviews.vue'
 import { getHouse } from '../api/houses.js'
 import { getPlans, removeHouse, saveHouse } from '../api/plans.js'
 import { useAuthStore } from '../stores/auth.js'
@@ -141,6 +142,8 @@ async function toggleSave() {
           <span v-for="c in house.checkOnSite" :key="c" class="chip warn">{{ c }}</span>
         </div>
       </div>
+
+      <HouseReviews :house-id="houseId" />
 
       <!-- 데이터 출처 (WBS 8.3) -->
       <p class="muted source">

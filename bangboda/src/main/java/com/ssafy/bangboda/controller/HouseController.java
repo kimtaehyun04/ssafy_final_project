@@ -15,6 +15,8 @@ import com.ssafy.bangboda.dto.HouseItem;
 import com.ssafy.bangboda.dto.HouseSearchCondition;
 import com.ssafy.bangboda.dto.PageResponse;
 import com.ssafy.bangboda.service.HouseService;
+import com.ssafy.bangboda.service.ReviewService;
+import com.ssafy.bangboda.dto.HouseReviewsResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +27,15 @@ import lombok.RequiredArgsConstructor;
 public class HouseController {
 
 	private final HouseService houseService;
+	private final ReviewService reviewService;
+
+	// #8 공개 후기와 항목별 상충 안내
+	@GetMapping("/{houseId}/reviews")
+	public HouseReviewsResponse reviews(@PathVariable Long houseId,
+			@RequestParam(name = "sort", defaultValue = "LATEST") String sort,
+			@AuthenticationPrincipal Long memberId) {
+		return reviewService.getHouseReviews(houseId, memberId, sort);
+	}
 
 	// #5 GET /api/houses?keyword=역삼&rentMax=70&page=1 : 매물 검색
 	// @ModelAttribute = 주소 뒤 ?이름=값 들을 HouseSearchCondition 칸에 이름 맞춰 채워 줌
