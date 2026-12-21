@@ -53,39 +53,52 @@ async function onDelete(plan) {
       <RouterLink to="/plans/new" class="btn primary">첫 플랜 만들기</RouterLink>
     </div>
 
-    <!-- 플랜 카드 목록 -->
-    <div v-else>
-      <div v-for="plan in plans" :key="plan.id" class="card">
+    <!-- 플랜 카드 목록: 카드 아무 데나 누르면 상세로 -->
+    <div v-else class="list">
+      <article v-for="plan in plans" :key="plan.id" class="card plan" @click="$router.push(`/plans/${plan.id}`)">
         <div class="between">
-          <RouterLink :to="`/plans/${plan.id}`" class="name">
-            {{ plan.name }} <span v-if="plan.withPet" class="chip">🐾 반려동물</span>
+          <RouterLink :to="`/plans/${plan.id}`" class="name" @click.stop>
+            {{ plan.name }}
           </RouterLink>
-          <div class="row">
-            <RouterLink :to="`/plans/${plan.id}/edit`" class="btn">수정</RouterLink>
-            <button class="btn danger" @click="onDelete(plan)">삭제</button>
+          <span v-if="plan.withPet" class="chip blue">반려동물과 함께</span>
+        </div>
+        <p class="muted summary">{{ plan.summary || '조건 없음' }}</p>
+
+        <!-- 진행 단계: 담음 → 방문 → AI 정리 -->
+        <ol class="steps">
+          <li :class="{ done: plan.houseCount > 0 }"><b>{{ plan.houseCount }}</b>담은 매물</li>
+          <li :class="{ done: plan.visitedCount > 0 }"><b>{{ plan.visitedCount }}</b>방문</li>
+          <li :class="{ done: plan.analyzedCount > 0 }"><b>{{ plan.analyzedCount }}</b>AI 정리</li>
+        </ol>
+
+        <div class="foot">
+          <p v-if="plan.top" class="top">
+            <span class="chip blue">1위</span> {{ plan.top.label }}. {{ plan.top.title }} · <b>{{ plan.top.totalScore }}점</b>
+          </p>
+          <p v-else class="top muted">아직 순위가 없어요. 매물을 담고 방문해 보세요.</p>
+          <div class="row" @click.stop>
+            <RouterLink :to="`/plans/${plan.id}/edit`" class="btn">조건 수정</RouterLink>
+            <button type="button" class="text-btn" @click="onDelete(plan)">삭제</button>
           </div>
         </div>
-        <p class="muted">{{ plan.summary || '조건 없음' }}</p>
-
-        <!-- 진행 숫자: 담음 → 방문 → AI 정리 -->
-        <div class="row steps">
-          <span>담은 매물 <b>{{ plan.houseCount }}</b></span>
-          <span>방문 <b>{{ plan.visitedCount }}</b></span>
-          <span>AI 정리 <b>{{ plan.analyzedCount }}</b></span>
-        </div>
-
-        <!-- 1위 매물 (추천 #14가 생기면 서버가 채워 줌) -->
-        <p v-if="plan.top" class="top">
-          🏆 1위 {{ plan.top.label }}. {{ plan.top.title }} ({{ plan.top.totalScore }}점)
-        </p>
-      </div>
+      </article>
     </div>
   </section>
 </template>
 
 <style scoped>
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.list .card + .card { margin-top: 0; }
+.plan { cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
+.plan:hover { border-color: #c5d6fb; box-shadow: 0 4px 14px rgba(47, 111, 237, 0.08); }
 .name { font-size: 18px; font-weight: 700; text-decoration: none; }
-.steps { gap: 16px; font-size: 14px; }
-.top { margin: 8px 0 0; font-size: 14px; }
-.empty { text-align: center; padding: 32px; }
+.summary { margin: 6px 0 14px; }
+.steps { display: flex; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.steps li { flex: 1; padding: 10px 0; text-align: center; font-size: 13px; color: var(--sub); position: relative; }
+.steps li + li { border-left: 1px solid var(--line); }
+.steps b { display: block; font-size: 20px; color: #b0b8c1; }
+.steps li.done b { color: var(--blue); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+.top { margin: 0; font-size: 14px; }
+.empty { text-align: center; padding: 40px; }
 </style>
