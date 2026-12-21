@@ -133,12 +133,12 @@ async function onSubmit() {
       <!-- 2. 필수 조건 (빈 칸 = 상관없음) -->
       <div class="card">
         <h2>꼭 맞아야 하는 조건</h2>
-        <p class="muted">비워 두면 "상관없음"이에요. 금액은 만원 단위예요.</p>
+        <p class="muted desc">비워 두면 "상관없음"이에요.</p>
         <div class="grid">
           <label class="field">지역 <input v-model="form.region" placeholder="예: 역삼동" /></label>
-          <label class="field">보증금 최대 <input v-model="form.depositMax" type="number" min="0" placeholder="예: 1000" /></label>
-          <label class="field">월세 최대 <input v-model="form.rentMax" type="number" min="0" placeholder="예: 70" /></label>
-          <label class="field">최소 면적(㎡) <input v-model="form.areaMin" type="number" min="0" placeholder="예: 20" /></label>
+          <label class="field">보증금 최대 <span class="unit-input"><input v-model="form.depositMax" type="number" min="0" placeholder="예: 1000" /><em>만원</em></span></label>
+          <label class="field">월세 최대 <span class="unit-input"><input v-model="form.rentMax" type="number" min="0" placeholder="예: 70" /><em>만원</em></span></label>
+          <label class="field">최소 면적 <span class="unit-input"><input v-model="form.areaMin" type="number" min="0" placeholder="예: 20" /><em>㎡</em></span></label>
         </div>
         <p v-if="matchCount != null" class="count">조건에 맞는 매물 <b>{{ matchCount.toLocaleString() }}곳</b></p>
       </div>
@@ -147,7 +147,8 @@ async function onSubmit() {
       <div class="card">
         <h2>무엇을 더 중요하게 볼까요?</h2>
         <div class="row">
-          <button v-for="p in PRESETS" :key="p.name" type="button" class="btn" @click="form.weights = { ...p.weights }">
+          <button v-for="p in PRESETS" :key="p.name" type="button" class="btn"
+            :class="{ on: Object.keys(p.weights).every(k => p.weights[k] === form.weights[k]) }" @click="form.weights = { ...p.weights }">
             {{ p.name }}
           </button>
         </div>
@@ -156,13 +157,17 @@ async function onSubmit() {
           <input v-model.number="form.weights[key]" type="range" min="0" max="100" step="5" />
           <input v-model.number="form.weights[key]" type="number" min="0" max="100" class="wnum" />
         </div>
-        <p :class="weightSum === 100 ? 'muted' : 'error'">합계 {{ weightSum }} / 100</p>
+        <p class="sum" :class="{ bad: weightSum !== 100 }">
+          합계 <b>{{ weightSum }}</b> / 100
+          <template v-if="weightSum !== 100"> · 합계를 100으로 맞춰 주세요 ({{ weightSum > 100 ? `${weightSum - 100} 줄이기` : `${100 - weightSum} 늘리기` }})</template>
+        </p>
       </div>
 
       <p v-if="error" class="error">{{ error }}</p>
-      <div class="row">
+      <!-- 아래 버튼 줄: 화면 아래에 붙어 있어서 어디서든 저장 가능 -->
+      <div class="actions">
         <button type="button" class="btn" @click="router.back()">취소</button>
-        <button type="submit" class="btn primary" :disabled="saving">{{ saving ? '저장 중...' : '저장' }}</button>
+        <button type="submit" class="btn primary save" :disabled="saving || weightSum !== 100">{{ saving ? '저장 중...' : isEdit ? '수정 저장' : '플랜 만들기' }}</button>
       </div>
     </form>
   </section>
@@ -171,13 +176,23 @@ async function onSubmit() {
 <style scoped>
 .form { display: flex; flex-direction: column; gap: 12px; }
 .form .card + .card { margin-top: 0; }
-h2 { font-size: 16px; margin: 0 0 10px; }
-.card .field { margin-bottom: 8px; }
-.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; }
-.check { display: flex; gap: 6px; align-items: center; font-size: 14px; margin-top: 14px; }
-.count { margin: 8px 0 0; }
-.weight { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
-.wname { width: 40px; font-size: 14px; }
+h2 { font-size: 17px; margin: 0 0 14px; }
+.desc { margin: -8px 0 14px; }
+.card .field { margin-bottom: 12px; }
+.field input, .field .unit-input { width: 100%; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 15px; margin-top: 18px; cursor: pointer; }
+.count { margin: 4px 0 0; padding: 10px 14px; background: var(--blue-soft); border-radius: 8px; color: #1b4fc4; font-size: 14px; }
+.btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+.weight { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.wname { width: 40px; font-size: 15px; font-weight: 600; }
 .weight input[type='range'] { flex: 1; }
-.wnum { width: 70px; }
+.wnum { width: 72px; text-align: right; }
+.sum { margin: 14px 0 0; font-size: 14px; color: var(--sub); }
+.sum b { color: var(--text); }
+.sum.bad { color: var(--red); font-weight: 600; }
+.sum.bad b { color: var(--red); }
+.actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 35%); }
+.actions .btn { padding: 12px 22px; font-size: 15px; }
+.save { min-width: 160px; }
 </style>

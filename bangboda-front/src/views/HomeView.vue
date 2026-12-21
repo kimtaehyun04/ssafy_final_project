@@ -83,12 +83,12 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
     <form class="card filters" @submit.prevent="onSearch">
       <div class="row">
         <input v-model="filters.keyword" placeholder="지역·역 이름 (예: 역삼)" class="grow" />
-        <input v-model="filters.depositMax" type="number" min="0" placeholder="보증금 최대(만원)" />
-        <input v-model="filters.rentMax" type="number" min="0" placeholder="월세 최대(만원)" />
-        <input v-model="filters.areaMin" type="number" min="0" placeholder="최소 면적(㎡)" />
+        <span class="unit-input"><input v-model="filters.depositMax" type="number" min="0" placeholder="보증금 최대" /><em>만원</em></span>
+        <span class="unit-input"><input v-model="filters.rentMax" type="number" min="0" placeholder="월세 최대" /><em>만원</em></span>
+        <span class="unit-input"><input v-model="filters.areaMin" type="number" min="0" placeholder="최소 면적" /><em>㎡</em></span>
       </div>
       <div class="row">
-        <label v-for="(name, key) in HOUSING_TYPES" :key="key" class="check">
+        <label v-for="(name, key) in HOUSING_TYPES" :key="key" class="check toggle">
           <input v-model="filters.types" type="checkbox" :value="key" /> {{ name }}
         </label>
         <button type="button" class="link" @click="showDetail = !showDetail">상세 필터 {{ showDetail ? '▲' : '▼' }}</button>
@@ -149,10 +149,15 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
 
 <style scoped>
 .filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.filters input[type='number'] { width: 150px; }
+.filters .unit-input { width: 160px; }
 .grow { flex: 1; min-width: 180px; }
-.check { display: flex; gap: 4px; align-items: center; font-size: 14px; }
-.link { background: none; border: none; color: #2f6fed; font-size: 14px; padding: 0; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+/* 유형 고르기: 체크박스 대신 눌리는 칩 */
+.toggle { padding: 7px 14px; border: 1px solid #d1d6db; border-radius: 999px; background: #fff; font-weight: 500; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle:has(input:checked) { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+.toggle:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.2); }
+.link { background: none; border: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 0 6px; }
 .result-head { margin-top: 12px; }
 .pager { justify-content: center; margin-top: 16px; }
 </style>

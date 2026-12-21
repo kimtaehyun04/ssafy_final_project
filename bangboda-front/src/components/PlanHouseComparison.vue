@@ -144,7 +144,7 @@ async function runAction(item, event) {
 <script>
 import { wonText as money } from '../utils/format.js'
 // ---- 화면 표시용 도우미 (동작 로직과 무관) ----
-// 순위 API의 금액은 원 단위로 옴 → wonText: 60000000 → "6,000만"
+// 순위 API의 금액은 원 단위로 옴 → wonText: 60000000 → "6,000만원"
 function pyeong(area) {
   return area == null ? '' : `${(area / 3.3058).toFixed(1)}평`
 }
@@ -200,7 +200,10 @@ function isBest(items, pick, item, low = false) {
               <th v-for="item in rankings.items" :key="item.planHouseId" class="house" :class="{ top: item.rank === 1 }">
                 <div class="rank">
                   <span v-if="item.rank != null" class="rank-badge" :class="{ first: item.rank === 1 }">{{ item.rank }}위</span>
-                  <span v-else class="rank-badge none">순위 없음</span>
+                  <span v-else-if="item.provisional && item.latestVisit" class="rank-badge none" :title="`체크 확인율이 ${rankings.provisionalThreshold}% 이상이면 순위에 들어가요`">
+                    순위 대기 · 체크 {{ item.fillRate ?? 0 }}% (기준 {{ rankings.provisionalThreshold }}%)
+                  </span>
+                  <span v-else class="rank-badge none">방문하면 순위가 생겨요</span>
                 </div>
                 <div class="title">
                   <span class="label">{{ item.house.label }}</span>
@@ -307,6 +310,14 @@ function isBest(items, pick, item, low = false) {
                 >
                   {{ pendingHouseId === item.planHouseId ? '처리 중…' : actionLabel(item) }}
                 </button>
+                <!-- 미확인 항목이 남은 매물: 빈칸 대신 바로 확인하러 가는 버튼 -->
+                <RouterLink
+                  v-else-if="item.latestVisit && item.uncheckedNames?.length"
+                  class="btn primary"
+                  :to="{ name: 'visit-record', params: { visitId: String(item.latestVisit.id) }, query: { filter: 'unchecked' } }"
+                >
+                  미확인 {{ item.uncheckedNames.length }}개 확인하기
+                </RouterLink>
               </td>
             </tr>
           </tbody>
@@ -338,7 +349,7 @@ th.house { padding: 14px; background: #fff; border-bottom: 1px solid #e5e5e5; fo
 th.house.top { background: #f4f8ff; }
 .rank-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f1f3f5; color: #555; }
 .rank-badge.first { background: #2f6fed; color: #fff; }
-.rank-badge.none { font-weight: 400; color: #999; }
+.rank-badge.none { font-weight: 500; color: var(--sub); background: var(--fill); }
 .title { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
 .label { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: #222; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
 .name { font-size: 16px; font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -366,7 +377,7 @@ tr.total td b { font-size: 22px; }
 
 tr.actions td { padding: 12px 14px; border-bottom: none; }
 tr.actions th { border-bottom: none; }
-tr.actions .btn { width: 100%; text-align: center; }
+tr.actions .btn { width: 100%; text-align: center; padding: 10px; }
 .visit-form { display: flex; flex-direction: column; gap: 6px; }
 .visit-form input { width: 100%; }
 </style>

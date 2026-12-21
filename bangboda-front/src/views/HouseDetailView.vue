@@ -91,42 +91,33 @@ async function toggleSave() {
     <p v-else-if="error" class="error">{{ error }}</p>
 
     <template v-else-if="house">
-      <button class="link" @click="router.back()">← 목록으로</button>
+      <button class="back" @click="router.back()">← 목록으로</button>
       <h1>{{ house.title }}</h1>
       <p class="muted">{{ house.region }} {{ house.jibun ?? '(지번 비공개)' }} · {{ HOUSING_TYPES[house.housingType] }}</p>
 
-      <!-- 핵심 정보 -->
-      <div class="card">
-        <p class="price">{{ priceText(house.deposit, house.monthlyRent) }}</p>
-        <dl class="info">
-          <dt>면적</dt><dd>{{ areaText(house.area) }}</dd>
-          <dt>층</dt><dd>{{ floorText(house.floor) }}</dd>
-          <dt>건축년도</dt><dd>{{ house.buildYear ?? '-' }}</dd>
-          <dt>가까운 역</dt><dd>{{ stationText(house.station) }}</dd>
-          <dt>계약일</dt><dd>{{ house.contractDate }}</dd>
-          <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '-' }}</dd>
-        </dl>
-      </div>
-
-      <!-- 방 미리보기: 면적·유형으로 만든 예시 배치 (실제 도면 아님) -->
-      <div v-if="house.area != null" class="card">
-        <div class="between">
-          <h2>방 미리보기 <span class="chip">{{ layoutName }} 예시</span></h2>
-          <div class="row">
-            <button class="btn" :class="{ primary: roomView === '3d' }" @click="roomView = '3d'">3D</button>
-            <button class="btn" :class="{ primary: roomView === 'plan' }" @click="roomView = 'plan'">평면도</button>
+      <!-- 위: 왼쪽 핵심 정보 / 오른쪽 플랜 비교·담기 (가격 보자마자 담을 수 있게) -->
+      <div class="top-grid">
+        <div class="card">
+          <p class="price">{{ priceText(house.deposit, house.monthlyRent) }}</p>
+          <div class="tiles">
+            <div><span>전용면적</span><b>{{ areaText(house.area) }}</b></div>
+            <div><span>층</span><b>{{ floorText(house.floor) }}</b></div>
+            <div><span>가까운 역</span><b>{{ stationText(house.station) }}</b></div>
           </div>
+          <dl class="info">
+            <dt>건축년도</dt><dd>{{ house.buildYear ?? '-' }}</dd>
+            <dt>계약일</dt><dd>{{ house.contractDate }}</dd>
+            <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '-' }}</dd>
+          </dl>
+          <!-- 데이터 출처 (WBS 8.3) -->
+          <p class="muted source">
+            출처: {{ house.source.label }} ({{ house.source.contractMonth }} 계약)
+            <template v-if="house.source.usedInScore"> · 비용 점수 계산에 사용</template>
+          </p>
         </div>
-        <Room3D v-if="roomView === '3d'" :house="house" />
-        <div v-else class="plan-wrap"><RoomPlan :house="house" :scale="40" detailed /></div>
-        <p class="muted">
-          실제 도면이 아니에요. 전용면적 {{ house.area }}㎡와 {{ HOUSING_TYPES[house.housingType] }} 유형으로 만든 예시 배치예요.
-          실제 구조는 방문할 때 꼭 확인하세요.
-        </p>
-      </div>
 
       <!-- 플랜 기준 비교 + 담기 (로그인했을 때만) -->
-      <div v-if="auth.isLoggedIn" class="card">
+      <div v-if="auth.isLoggedIn" class="card side">
         <div class="between">
           <h2>내 플랜과 비교</h2>
           <select v-if="plans.length" v-model="planId">
@@ -154,9 +145,27 @@ async function toggleSave() {
           </div>
         </template>
       </div>
-      <div v-else class="card">
+      <div v-else class="card side">
         <p class="muted">로그인하면 내 플랜 조건과 비교하고 매물을 담을 수 있어요.</p>
         <RouterLink :to="{ name: 'login', query: { redirect: route.fullPath } }" class="btn primary">로그인</RouterLink>
+      </div>
+
+      </div>
+
+      <!-- 방 미리보기: 면적·유형으로 만든 예시 배치 (실제 도면 아님) -->
+      <div v-if="house.area != null" class="card">
+        <div class="between">
+          <h2>방 미리보기 <span class="chip">{{ layoutName }} 예시</span></h2>
+          <div class="row">
+            <button class="btn" :class="{ primary: roomView === '3d' }" @click="roomView = '3d'">3D</button>
+            <button class="btn" :class="{ primary: roomView === 'plan' }" @click="roomView = 'plan'">평면도</button>
+          </div>
+        </div>
+        <Room3D v-if="roomView === '3d'" :house="house" />
+        <div v-else class="plan-wrap"><RoomPlan :house="house" :scale="40" detailed /></div>
+        <p class="notice">
+          ⓘ 실제 도면이 아니에요. 전용면적 {{ house.area }}㎡와 {{ HOUSING_TYPES[house.housingType] }} 유형으로 만든 예시 배치예요.
+        </p>
       </div>
 
       <!-- 현장에서 확인할 것 -->
@@ -170,24 +179,30 @@ async function toggleSave() {
 
       <HouseReviews :house-id="houseId" />
 
-      <!-- 데이터 출처 (WBS 8.3) -->
-      <p class="muted source">
-        출처: {{ house.source.label }} ({{ house.source.contractMonth }} 계약)
-        <template v-if="house.source.usedInScore"> · 비용 점수 계산에 사용</template>
-      </p>
     </template>
   </section>
 </template>
 
 <style scoped>
-h2 { font-size: 16px; margin: 0 0 8px; }
-.price { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
-.info { display: grid; grid-template-columns: 90px 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
-.info dt { color: #888; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+.back { background: none; border: none; color: var(--sub); padding: 0; margin-bottom: 8px; font-size: 14px; }
+.back:hover { color: var(--text); }
+.top-grid { display: grid; grid-template-columns: 1fr 340px; gap: 12px; align-items: start; margin-bottom: 12px; }
+.top-grid .card + .card { margin-top: 0; }
+.side { position: sticky; top: 76px; }
+.price { font-size: 26px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.02em; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.tiles div { background: var(--fill); border-radius: 10px; padding: 12px 14px; }
+.tiles span { display: block; font-size: 13px; color: var(--sub); margin-bottom: 2px; }
+.tiles b { font-size: 15px; }
+.info { display: grid; grid-template-columns: 80px 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.info dt { color: var(--sub); }
 .info dd { margin: 0; }
-.actions { margin-top: 12px; }
-.link { background: none; border: none; color: #2f6fed; padding: 0; margin-bottom: 8px; }
-.source { margin-top: 16px; }
+.actions { margin-top: 14px; }
+.actions .btn { flex: 1; }
+.source { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.notice { margin: 10px 0 0; font-size: 13px; color: var(--sub); }
 .plan-wrap { display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
-h2 .chip { font-weight: 400; margin-left: 6px; }
+h2 .chip { font-weight: 500; margin-left: 6px; vertical-align: 2px; }
+@media (max-width: 820px) { .top-grid { grid-template-columns: 1fr; } .side { position: static; } }
 </style>

@@ -608,6 +608,7 @@ function clearMeasure() {
         </select>
         <label v-if="mode === 'outside'" class="check"><input v-model="lowWalls" type="checkbox" /> 벽 낮추기</label>
         <label v-if="mode === 'outside'" class="check"><input v-model="measuring" type="checkbox" /> 길이 재기</label>
+        <span class="howto">끌어서 돌리기 · 휠로 확대 · 파란 사람 = 키 170cm</span>
       </div>
       <p v-if="measuring" class="measure-tip">
         {{ measured != null ? `${measured}m예요. 다시 찍으면 새로 재요.` : '바닥을 두 번 찍어 보세요.' }}
@@ -630,11 +631,9 @@ function clearMeasure() {
           <template v-if="sunNow.altitude <= 0">이 시각엔 해가 없어요. </template>
           {{ FACINGS[sun.facing].name }} 창이면 {{ SEASONS[sun.season].name.split(' ')[0] }}에 해가 직접 드는 시간은
           <b>약 {{ sunHours.hours }}시간</b><template v-if="sunHours.range"> ({{ sunHours.range }})</template>이에요.
-          창 방향은 실거래 데이터에 없어서 방문할 때 체크리스트 "채광"에서 확인하세요.
         </p>
       </div>
-      <p class="hint muted">끌어서 돌리고, 휠로 확대해요. 파란 사람은 키 170cm예요.</p>
-    </template>
+          </template>
   </div>
 </template>
 
@@ -651,8 +650,10 @@ function clearMeasure() {
 .stage :deep(.room-label span) { color: #666; }
 .stage :deep(.measure-label) { background: #e0452b; color: #fff; font-weight: 700; font-size: 13px; padding: 2px 8px; border-radius: 99px; pointer-events: none; }
 .tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.tools .btn, .tools select, .check { padding: 5px 10px; font-size: 13px; background: rgba(255, 255, 255, 0.94); border: 1px solid #ccc; border-radius: 8px; }
-.tools .btn.on { border-color: #222; font-weight: 700; }
+.tools .btn, .tools select, .check { padding: 6px 12px; font-size: 13px; background-color: rgba(255, 255, 255, 0.96); border: 1px solid #d1d6db; border-radius: 8px; }
+.tools select { padding-right: 30px; }
+.howto { margin-left: auto; font-size: 12px; color: var(--sub); background: rgba(255, 255, 255, 0.85); padding: 4px 8px; border-radius: 6px; }
+.tools .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
 .check { display: flex; gap: 4px; align-items: center; }
 .measure-tip { position: absolute; top: 50px; left: 10px; margin: 0; background: rgba(255, 255, 255, 0.94); padding: 4px 10px; border-radius: 8px; font-size: 13px; }
 .sun { margin-top: 10px; }

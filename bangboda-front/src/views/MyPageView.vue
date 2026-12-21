@@ -107,23 +107,24 @@ async function onWithdraw() {
         <ReviewSettings @changed="refreshActivities" />
       </div>
 
-      <div class="row bottom">
-        <button class="btn" @click="onLogout">로그아웃</button>
-        <button class="btn danger" @click="onWithdraw">회원 탈퇴</button>
+      <!-- 로그아웃은 위 메뉴에 있음. 탈퇴는 되돌릴 수 없어서 눈에 덜 띄게 맨 아래 작은 글씨로 -->
+      <div class="bottom">
+        <button type="button" class="text-btn" @click="onWithdraw">회원 탈퇴</button>
       </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-h2 { font-size: 16px; margin: 0 0 8px; }
+h2 { font-size: 16px; margin: 0 0 12px; }
 .nick { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
 .card p { margin: 0; }
 .grow { flex: 1; }
 .stats { display: flex; justify-content: space-around; text-align: center; margin-top: 12px; }
 .stats > * { display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
 .stats b { font-size: 22px; }
-.stats span { font-size: 13px; color: #888; }
+.stats span { font-size: 13px; color: var(--sub); }
+.stats a:hover b { color: var(--blue); }
 .card + .card { margin-top: 12px; }
-.bottom { justify-content: flex-end; margin-top: 16px; }
+.bottom { margin-top: 28px; text-align: right; }
 </style>

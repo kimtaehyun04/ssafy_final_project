@@ -19,10 +19,17 @@ const progress = ref(0)
 const checklistFilter = ref('all')
 const savedUncheckedKeys = ref(new Set())
 
+// 미확인 보기: 탭을 연 순간의 미확인 목록을 그대로 보여 줌
+// (체크하자마자 목록에서 사라지면 잘못 누른 걸 다시 확인하기 어려워서)
+const uncheckedSnapshot = ref(null)
 const visibleChecklist = computed(() => {
   const items = visit.value?.checklist ?? []
   if (checklistFilter.value === 'all') return items
-  return items.filter(item => savedUncheckedKeys.value.has(item.key))
+  const keys = uncheckedSnapshot.value ?? savedUncheckedKeys.value
+  return items.filter(item => keys.has(item.key))
+})
+watch([checklistFilter, () => visit.value], () => {
+  uncheckedSnapshot.value = checklistFilter.value === 'unchecked' ? new Set(savedUncheckedKeys.value) : null
 })
 
 watch([() => props.visitId, () => route.query.filter], ([, filter]) => {
@@ -249,7 +256,7 @@ async function removeVisit() {
         </div>
       </aside>
 
-      <!-- 오른쪽: 체크리스트 표 (다시 누르면 선택 취소) -->
+      <!-- 오른쪽: 체크리스트 표 (다른 칸을 누르면 바뀜, 같은 칸을 다시 눌러도 그대로) -->
       <fieldset class="card sheet" :disabled="deleting || startingAnalysis">
         <div class="sheet-head">
           <h2>체크리스트</h2>
@@ -284,7 +291,7 @@ async function removeVisit() {
                 <td v-for="option in observations" :key="option.value">
                   <button type="button" role="radio" class="radio" :class="{ on: item.observation === option.value }"
                     :aria-checked="item.observation === option.value" :aria-label="`${item.name} ${option.label}`"
-                    @click="setObservation(item, item.observation === option.value ? '' : option.value)"></button>
+                    @click="setObservation(item, option.value)"></button>
                 </td>
               </template>
             </tr>
@@ -302,7 +309,7 @@ async function removeVisit() {
 .card + .card { margin-top: 0; }
 
 /* 왼쪽 요약 */
-.side { position: sticky; top: 16px; padding: 20px; }
+.side { position: sticky; top: 76px; padding: 20px; }
 .meta { margin: 0 0 4px; }
 .side h1 { margin: 0 0 18px; font-size: 21px; display: flex; align-items: center; gap: 8px; }
 .label { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: #eaf1fe; color: #2f6fed; font-size: 14px; flex-shrink: 0; }
@@ -334,6 +341,7 @@ async function removeVisit() {
 h2 { margin: 0; font-size: 16px; }
 .tabs { display: flex; gap: 4px; }
 .tabs button { border: none; background: none; padding: 6px 12px; border-radius: 6px; font-size: 14px; color: #888; }
+.tabs button:focus:not(:focus-visible) { outline: none; }
 .tabs button.on { background: #eef3fe; color: #2f6fed; font-weight: 700; }
 
 table { width: 100%; border-collapse: collapse; }
