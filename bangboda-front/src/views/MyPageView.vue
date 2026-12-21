@@ -1,9 +1,9 @@
 <script setup>
 // 와이어프레임: mypage  (API #2 내 정보, #3 닉네임 수정, #4 탈퇴)
-// 후기 공개 설정(#26~29)은 태현 WBS 9.1 → 아래 자리에 넣기
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { updateNickname, withdraw } from '../api/members.js'
+import ReviewSettings from '../components/ReviewSettings.vue'
 import { useAuthStore } from '../stores/auth.js'
 
 const auth = useAuthStore()
@@ -22,6 +22,14 @@ onMounted(async () => {
     error.value = e.message
   }
 })
+
+async function refreshActivities() {
+  try {
+    await auth.fetchMe()
+  } catch (err) {
+    error.value = err.message
+  }
+}
 
 function startEdit() {
   nickname.value = auth.member.nickname
@@ -96,7 +104,7 @@ async function onWithdraw() {
       <!-- 후기 공개 설정 (#26~29) : 태현 WBS 9.1 -->
       <div class="card">
         <h2>내 방문 기록·후기 공개 설정</h2>
-        <p class="todo">TODO(태현): #26 목록, #27~29 공개·수정·삭제</p>
+        <ReviewSettings @changed="refreshActivities" />
       </div>
 
       <div class="row bottom">
