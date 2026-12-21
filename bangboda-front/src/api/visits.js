@@ -22,3 +22,23 @@ export async function updateVisit(visitId, changes) {
 export async function deleteVisit(visitId) {
   await http.delete('/visits/' + visitId)
 }
+
+export async function uploadVisitPhoto(visitId, file, aiConsent) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('aiConsent', String(aiConsent))
+  const { data } = await http.post(`/visits/${visitId}/photos`, form)
+  return data
+}
+
+export async function getVisitPhoto(visitId, photoId, signal) {
+  const { data } = await http.get(`/visits/${visitId}/photos/${photoId}`, {
+    responseType: 'blob',
+    signal,
+  })
+  return data
+}
+
+export async function deleteVisitPhoto(visitId, photoId) {
+  await http.delete(`/visits/${visitId}/photos/${photoId}`)
+}

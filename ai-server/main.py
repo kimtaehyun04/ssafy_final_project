@@ -5,6 +5,8 @@ from fastapi import FastAPI, HTTPException
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field, ValidationError
 
+from photo_analysis import PhotoAnalysisError, PhotoFinding, PhotoInput, analyze_photos
+
 app = FastAPI(title="방보다 AI 서버")
 
 Category = Literal["COST", "TRANSIT", "NOISE", "LIGHT", "FACILITY"]
@@ -41,6 +43,7 @@ class ChecklistItem(BaseModel):
 class AnalyzeRequest(BaseModel):
     checklist: list[ChecklistItem]
     memo: str
+    photos: list[PhotoInput] = Field(default_factory=list, max_length=4)
 
 
 class AnalyzedItem(BaseModel):
@@ -52,9 +55,13 @@ class AnalyzedItem(BaseModel):
     mismatch: bool
 
 
-class AnalyzeResponse(BaseModel):
+class TextAnalysisResponse(BaseModel):
     items: list[AnalyzedItem]
     tips: list[str]
+
+
+class AnalyzeResponse(TextAnalysisResponse):
+    photoFindings: list[PhotoFinding] = Field(default_factory=list)
 
 
 def item_without_evidence(key: str, note: str) -> AnalyzedItem:
@@ -68,10 +75,9 @@ def item_without_evidence(key: str, note: str) -> AnalyzedItem:
     )
 
 
-@app.post("/ai/analyze", response_model=AnalyzeResponse)
-def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
+def analyze_text(request: AnalyzeRequest) -> TextAnalysisResponse:
     if not request.memo.strip() or not request.checklist:
-        return AnalyzeResponse(
+        return TextAnalysisResponse(
             items=[
                 item_without_evidence(item.key, "메모에 언급 없음")
                 for item in request.checklist
@@ -95,8 +101,8 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
                 response = client.responses.parse(
                     model=model,
                     instructions=ANALYSIS_INSTRUCTIONS,
-                    input=request.model_dump_json(),
-                    text_format=AnalyzeResponse,
+                    input=request.model_dump_json(exclude={'photos'}),
+                    text_format=TextAnalysisResponse,
                 )
             except ValidationError:
                 continue
@@ -128,9 +134,34 @@ def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
                 else:
                     verified_items.append(item)
 
-            return AnalyzeResponse(items=verified_items, tips=result.tips)
+            return TextAnalysisResponse(items=verified_items, tips=result.tips)
 
     raise HTTPException(
         status_code=502,
         detail="AI 응답 형식이 올바르지 않습니다.",
     )
+
+@app.post("/ai/analyze", response_model=AnalyzeResponse)
+def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
+    photo_ids = [photo.photoId for photo in request.photos]
+    if len(photo_ids) != len(set(photo_ids)):
+        raise HTTPException(status_code=422, detail="사진 ID는 중복될 수 없습니다.")
+
+    text = analyze_text(request)
+    if not request.photos or not request.checklist:
+        return AnalyzeResponse(items=text.items, tips=text.tips)
+
+    key = os.getenv("OPENAI_API_KEY")
+    model = os.getenv("OPENAI_VISION_MODEL") or os.getenv("OPENAI_MODEL")
+    if not key or not model:
+        raise HTTPException(status_code=503, detail="사진 분석 모델 설정을 확인하세요.")
+
+    try:
+        with OpenAI(api_key=key, timeout=25.0, max_retries=0) as client:
+            findings = analyze_photos(
+                client, model, request.photos, request.memo,
+                {item.key: item.name for item in request.checklist},
+            )
+    except (OpenAIError, PhotoAnalysisError) as error:
+        raise HTTPException(status_code=502, detail="사진 분석에 실패했습니다.") from error
+    return AnalyzeResponse(items=text.items, tips=text.tips, photoFindings=findings)

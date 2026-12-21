@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 
+import VisitPhotos from '../components/VisitPhotos.vue'
 import { requestAnalysis } from '../api/analyses.js'
 import { deleteVisit, getVisit, updateVisit } from '../api/visits.js'
 
@@ -13,6 +14,8 @@ const visit = ref(null)
 const loading = ref(false)
 const deleting = ref(false)
 const startingAnalysis = ref(false)
+const photoBusy = ref(false)
+const photosChanged = ref(false)
 const error = ref('')
 const saveState = ref('')
 const progress = ref(0)
@@ -48,6 +51,8 @@ watch(() => props.visitId, async id => {
   const version = ++loadVersion
   loading.value = true
   visit.value = null
+  photoBusy.value = false
+  photosChanged.value = false
   error.value = ''
   saveState.value = ''
   try {
@@ -156,7 +161,7 @@ function openAnalysis(analysisId) {
 }
 
 async function startAnalysis() {
-  if (!visit.value || startingAnalysis.value || deleting.value) return
+  if (!visit.value || startingAnalysis.value || deleting.value || photoBusy.value) return
 
   const current = visit.value
   startingAnalysis.value = true
@@ -165,6 +170,7 @@ async function startAnalysis() {
     const { analysisId, status } = await requestAnalysis(current.id)
     if (current !== visit.value) return
     current.latestAnalysis = { id: analysisId, status }
+    photosChanged.value = false
     await openAnalysis(analysisId)
   } catch (err) {
     if (current === visit.value) error.value = err.message
@@ -180,7 +186,14 @@ onBeforeUnmount(() => {
   loadVersion++
 })
 
+function updatePhotos(photos) {
+  if (!visit.value) return
+  visit.value.photos = photos
+  photosChanged.value = true
+}
+
 async function removeVisit() {
+  if (photoBusy.value) return
   if (!visit.value || !window.confirm('이 방문 기록을 삭제할까요?')) return
   const current = visit.value
   deleting.value = true
@@ -246,6 +259,15 @@ async function removeVisit() {
         </label>
       </fieldset>
 
+      <VisitPhotos
+        :key="visit.id"
+        :visit-id="visit.id"
+        :photos="visit.photos ?? []"
+        :disabled="deleting || startingAnalysis"
+        @busy="photoBusy = $event"
+        @changed="updatePhotos"
+      />
+
       <p role="status">{{ saveState }}</p>
       <button
         v-if="visit.latestAnalysis"
@@ -256,15 +278,15 @@ async function removeVisit() {
         {{ ['PENDING', 'RUNNING'].includes(visit.latestAnalysis.status) ? '분석 진행 상태 보기' : 'AI 정리 결과 보기' }}
       </button>
       <button
-        v-if="!visit.latestAnalysis || (visit.needsReanalysis && visit.latestAnalysis.status === 'COMPLETED')"
+        v-if="!visit.latestAnalysis || ((visit.needsReanalysis || photosChanged || visit.photos?.some(photo => photo.aiConsent)) && visit.latestAnalysis.status === 'COMPLETED')"
         type="button"
-        :disabled="deleting || startingAnalysis"
+        :disabled="deleting || startingAnalysis || photoBusy"
         @click="startAnalysis"
       >
         {{ startingAnalysis ? '분석 접수 중' : visit.latestAnalysis ? '다시 정리' : 'AI로 정리하기' }}
       </button>
       <button type="button" :disabled="deleting || startingAnalysis" @click="save">저장</button>
-      <button type="button" :disabled="deleting || startingAnalysis" @click="removeVisit">삭제</button>
+      <button type="button" :disabled="deleting || startingAnalysis || photoBusy" @click="removeVisit">삭제</button>
     </template>
   </section>
 </template>

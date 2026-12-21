@@ -13,6 +13,8 @@ import org.springframework.web.client.RestClientResponseException;
 
 import com.ssafy.bangboda.client.AiAnalysisClient;
 import com.ssafy.bangboda.client.AiAnalysisClient.AnalyzeRequest;
+import com.ssafy.bangboda.client.AiAnalysisClient.AnalysisSnapshot;
+import com.ssafy.bangboda.client.AiAnalysisClient.PhotoFinding;
 import com.ssafy.bangboda.client.AiAnalysisClient.AnalyzedItem;
 import com.ssafy.bangboda.dao.AiAnalysisDao;
 
@@ -25,15 +27,18 @@ public class AnalysisWorker {
             LoggerFactory.getLogger(AnalysisWorker.class);
 
     private final AiAnalysisDao dao;
+    private final VisitPhotoService photos;
     private final AiAnalysisClient aiAnalysisClient;
     private final ObjectMapper objectMapper;
 
     public AnalysisWorker(
             AiAnalysisDao dao,
+            VisitPhotoService photos,
             AiAnalysisClient aiAnalysisClient,
             ObjectMapper objectMapper
     ) {
         this.dao = dao;
+        this.photos = photos;
         this.aiAnalysisClient = aiAnalysisClient;
         this.objectMapper = objectMapper;
     }
@@ -53,9 +58,9 @@ public class AnalysisWorker {
                 throw new IllegalStateException("분석 기록을 찾을 수 없습니다.");
             }
 
-            var request = objectMapper.readValue(
-                    analysis.getInputSnapshot(), AnalyzeRequest.class
-            );
+            var snapshot = objectMapper.readValue(analysis.getInputSnapshot(), AnalysisSnapshot.class);
+            var request = new AnalyzeRequest(snapshot.checklist(), snapshot.memo(),
+                    photos.loadForAnalysis(analysis.getVisitId(), snapshot.photoIds()));
             var response = aiAnalysisClient.analyze(request);
             if (response == null || response.items() == null || response.tips() == null) {
                 throw new IllegalStateException("AI 분석 응답 형식이 잘못됐습니다.");
@@ -64,7 +69,8 @@ public class AnalysisWorker {
             var items = response.items().stream()
                     .map(item -> toStoredItem(item, request.memo()))
                     .toList();
-            var result = new StoredResult(items, response.tips());
+            var result = new StoredResult(items, response.tips(),
+                    response.photoFindings() == null ? List.of() : response.photoFindings());
 
             if (dao.completeAnalysis(analysisId, objectMapper.writeValueAsString(result)) != 1) {
                 throw new IllegalStateException("분석 결과를 완료 상태로 저장하지 못했습니다.");
@@ -102,7 +108,7 @@ public class AnalysisWorker {
 
     public record AnalysisRequestedEvent(Long analysisId) {}
 
-    private record StoredResult(List<StoredItem> items, List<String> tips) {}
+    private record StoredResult(List<StoredItem> items, List<String> tips, List<PhotoFinding> photoFindings) {}
 
     private record StoredItem(
             String key,
