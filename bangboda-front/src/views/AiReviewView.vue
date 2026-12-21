@@ -95,70 +95,147 @@ async function retryAnalysis() {
 </script>
 
 <template>
-  <section>
+  <section class="ai">
+    <RouterLink v-if="analysis" :to="{ name: 'visit-record', params: { visitId: String(analysis.visitId) } }" class="back">
+      ← 방문 기록으로
+    </RouterLink>
     <h1>AI 정리 결과</h1>
-    <p v-if="loading && !analysis" role="status">분석 상태를 불러오고 있어요.</p>
-    <div v-if="error" role="alert">
-      <p>{{ error }}</p>
-      <button type="button" :disabled="busy || loading" @click="refresh">결과 다시 불러오기</button>
+
+    <p v-if="loading && !analysis" class="muted" role="status">분석 상태를 불러오고 있어요.</p>
+    <div v-if="error" class="card state" role="alert">
+      <div class="grow"><b>결과를 불러오지 못했어요</b><p class="muted">{{ error }}</p></div>
+      <button type="button" class="btn" :disabled="busy || loading" @click="refresh">다시 불러오기</button>
     </div>
 
     <template v-if="analysis">
-      <RouterLink :to="{ name: 'visit-record', params: { visitId: String(analysis.visitId) } }">
-        방문 기록으로 돌아가기
-      </RouterLink>
+      <!-- 진행 중 -->
+      <div v-if="['PENDING', 'RUNNING'].includes(analysis.status)" class="card state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <div class="grow">
+          <b>{{ analysis.status === 'PENDING' ? '분석을 접수했어요' : 'AI가 방문 기록을 정리하고 있어요' }}</b>
+          <p class="muted">보통 10초 안쪽이에요. 끝나면 저절로 바뀌어요.</p>
+        </div>
+      </div>
 
-      <p v-if="analysis.status === 'PENDING'" role="status">분석을 접수했어요.</p>
-      <p v-else-if="analysis.status === 'RUNNING'" role="status">AI가 방문 기록을 정리하고 있어요.</p>
-      <div v-else-if="analysis.status === 'FAILED'">
-        <p role="alert">{{ analysis.errorMessage || 'AI 정리를 완료하지 못했어요.' }}</p>
-        <button type="button" :disabled="busy || loading" @click="retryAnalysis">다시 정리</button>
+      <!-- 실패 -->
+      <div v-else-if="analysis.status === 'FAILED'" class="card state">
+        <span class="icon" aria-hidden="true">!</span>
+        <div class="grow">
+          <b>AI 정리를 끝내지 못했어요</b>
+          <p class="muted" role="alert">{{ analysis.errorMessage || 'AI 정리를 완료하지 못했어요.' }}</p>
+        </div>
+        <button type="button" class="btn primary" :disabled="busy || loading" @click="retryAnalysis">다시 정리</button>
       </div>
 
       <template v-else-if="analysis.status === 'COMPLETED'">
-        <h2>분석에 사용한 메모</h2>
-        <p class="memo">{{ analysis.memo || '기록한 메모가 없어요.' }}</p>
-        <h2>항목별 점수</h2>
-        <article v-for="item in analysis.items" :key="item.key">
-          <h3>{{ item.name || item.key }}</h3>
-          <p>AI 제안 점수 {{ item.aiScore ?? '미확인' }} · 최종 점수 {{ item.finalScore ?? '미확인' }}</p>
-          <blockquote v-if="item.evidence?.quote || item.evidenceQuote">
-            {{ item.evidence?.quote || item.evidenceQuote }}
-          </blockquote>
-          <p v-if="item.note">{{ item.note }}</p>
-          <p v-if="item.mismatch">체크한 상태와 메모를 다시 확인해 보세요.</p>
-          <label>
-            확정 점수
-            <select
-              :value="item.confirmedScore ?? ''"
-              :disabled="busy || loading"
-              @change="saveScore(item, $event.target)"
-            >
-              <option value="">자동 점수 적용</option>
-              <option v-for="score in scoreOptions" :key="score" :value="score">{{ score }}점</option>
-            </select>
-          </label>
-        </article>
+        <!-- 요약: 평균 점수 + 메모 -->
+        <div class="card summary">
+          <div class="avg">
+            <b>{{ (() => { const s = analysis.items.map(i => i.finalScore).filter(v => v != null); return s.length ? (s.reduce((a, b) => a + b, 0) / s.length).toFixed(1) : '-' })() }}</b>
+            <span>항목 평균</span>
+          </div>
+          <div class="grow">
+            <p class="muted">AI가 메모를 보고 매긴 점수예요. 생각과 다르면 오른쪽 숫자를 눌러 바꾸세요.</p>
+            <p class="memo"><span>분석한 메모</span>{{ analysis.memo || '기록한 메모가 없어요.' }}</p>
+          </div>
+        </div>
 
-        <template v-if="analysis.tips?.length">
-          <h2>추가 확인 안내</h2>
+        <!-- 항목 표 -->
+        <div class="card sheet">
+          <table>
+            <thead>
+              <tr><th class="name">항목</th><th>메모에서 찾은 근거</th><th class="ai-col">AI 점수</th><th class="pick">확정 점수</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in analysis.items" :key="item.key" :class="{ mismatch: item.mismatch }">
+                <td class="name">
+                  <b>{{ item.name || item.key }}</b>
+                  <span v-if="item.mismatch" class="chip warn">다시 확인</span>
+                </td>
+                <td>
+                  <span v-if="item.evidence?.quote || item.evidenceQuote">“{{ item.evidence?.quote || item.evidenceQuote }}”</span>
+                  <span v-else class="muted">메모에 관련 내용이 없어요</span>
+                  <small v-if="item.note">{{ item.note }}</small>
+                  <small v-if="item.mismatch" class="warn-text">체크한 내용과 메모가 달라 보여요.</small>
+                </td>
+                <td class="ai-col">{{ item.aiScore != null ? `${item.aiScore}점` : '-' }}</td>
+                <td class="pick">
+                  <div class="seg" role="radiogroup" :aria-label="`${item.name} 확정 점수`">
+                    <button v-for="score in scoreOptions" :key="score" type="button" role="radio"
+                      :class="{ on: item.finalScore === score }" :aria-checked="item.finalScore === score" :disabled="busy || loading"
+                      @click="saveScore(item, { value: item.confirmedScore === score ? '' : String(score) })">{{ score }}</button>
+                  </div>
+                  <small v-if="item.confirmedScore != null">
+                    직접 고침 · <button type="button" class="link" :disabled="busy || loading" @click="saveScore(item, { value: '' })">AI 점수로 되돌리기</button>
+                  </small>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="analysis.tips?.length" class="card tips">
+          <h2>추가로 확인해 보세요</h2>
           <ul>
             <li v-for="(tip, index) in analysis.tips" :key="index">{{ tip }}</li>
           </ul>
-        </template>
+        </div>
       </template>
     </template>
   </section>
 </template>
 
 <style scoped>
-.memo {
-  white-space: pre-wrap;
-}
+.back { display: inline-block; font-size: 14px; color: #888; text-decoration: none; margin-bottom: 6px; }
+.back:hover { color: #222; }
+h1 { margin-bottom: 16px; }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.grow { flex: 1; }
 
-article {
-  margin-block: 1rem;
-  padding-block: 0.75rem;
-  border-top: 1px solid #ddd;
+.state { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
+.state p { margin: 4px 0 0; }
+.icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fdecec; color: #c62828; font-weight: 800; flex-shrink: 0; }
+.spinner { width: 26px; height: 26px; border: 3px solid #e5e5e5; border-top-color: #2f6fed; border-radius: 50%; animation: spin 0.9s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.summary { display: flex; gap: 24px; align-items: center; padding: 18px 22px; }
+.avg { text-align: center; min-width: 90px; }
+.avg b { display: block; font-size: 38px; color: #2f6fed; line-height: 1.1; }
+.avg span { font-size: 12px; color: #888; }
+.summary p { margin: 0; }
+.memo { margin-top: 8px !important; font-size: 14px; color: #444; white-space: pre-wrap; }
+.memo span { font-size: 12px; color: #888; margin-right: 8px; }
+
+.sheet { margin-top: 12px; padding: 0; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 11px 14px; background: #fafbfc; border-bottom: 1px solid #e5e5e5; font-size: 13px; font-weight: 500; color: #888; text-align: left; }
+td { padding: 14px; border-bottom: 1px solid #f1f1f1; font-size: 14px; vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tr.mismatch td { background: #fffaf3; }
+.name { width: 150px; }
+.name b { display: block; font-size: 15px; }
+.name .chip { margin-top: 4px; }
+td small { display: block; margin-top: 3px; font-size: 12px; color: #888; }
+.warn-text { color: #b35c00 !important; }
+.ai-col { width: 80px; color: #555; }
+.pick { width: 230px; }
+
+.seg { display: inline-flex; border: 1px solid #d9dde3; border-radius: 8px; overflow: hidden; }
+.seg button { width: 40px; height: 34px; border: none; background: #fff; font-size: 14px; color: #555; }
+.seg button + button { border-left: 1px solid #d9dde3; }
+.seg button:hover:not(:disabled) { background: #f5f7fa; }
+.seg button.on { background: #2f6fed; color: #fff; font-weight: 700; }
+.link { border: none; background: none; padding: 0; color: #2f6fed; font-size: 12px; }
+
+.tips { margin-top: 12px; }
+.tips ul { margin: 0; padding-left: 18px; line-height: 1.8; font-size: 14px; }
+
+@media (max-width: 820px) {
+  thead { display: none; }
+  tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid #f1f1f1; }
+  td { border: none; }
+  td:nth-child(2) { grid-column: 1 / -1; padding-top: 0; }
+  .ai-col { display: none; }
+  .pick { grid-column: 1 / -1; width: auto; padding-top: 0; }
 }
 </style>

@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif; color: #222; }
+body { margin: 0; font-family: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #191f28; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
 a { color: inherit; }
 .page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
 .todo { color: #888; font-size: 14px; }

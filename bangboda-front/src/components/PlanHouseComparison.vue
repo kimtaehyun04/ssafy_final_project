@@ -141,12 +141,28 @@ async function runAction(item, event) {
 }
 </script>
 
+<script>
+import { wonText as money } from '../utils/format.js'
+// ---- 화면 표시용 도우미 (동작 로직과 무관) ----
+// 순위 API의 금액은 원 단위로 옴 → wonText: 60000000 → "6,000만"
+function pyeong(area) {
+  return area == null ? '' : `${(area / 3.3058).toFixed(1)}평`
+}
+// 여러 매물 중 가장 좋은 값인지 (낮을수록 좋은 건 low=true). 값이 2개 이상일 때만 표시
+function isBest(items, pick, item, low = false) {
+  const values = items.map(pick).filter(v => v != null)
+  if (values.length < 2) return false
+  const best = low ? Math.min(...values) : Math.max(...values)
+  return pick(item) === best && values.some(v => v !== best)
+}
+</script>
+
 <template>
   <section class="comparison" aria-labelledby="comparison-title">
     <div class="comparison-header">
-      <h2 id="comparison-title">담은 매물 비교</h2>
+      <h2 id="comparison-title">담은 매물 비교 <span v-if="rankings?.items.length" class="count">{{ rankings.items.length }}곳</span></h2>
 
-      <label>
+      <label class="sort">
         정렬
         <select v-model="sort">
           <option value="RECOMMEND">추천순</option>
@@ -155,174 +171,202 @@ async function runAction(item, event) {
       </label>
     </div>
 
-    <p v-if="loading" role="status">담은 매물을 불러오는 중입니다.</p>
+    <p v-if="loading" role="status" class="muted">담은 매물을 불러오는 중입니다.</p>
 
     <div v-else-if="loadError">
       <p class="error" role="alert">{{ loadError }}</p>
       <button type="button" class="btn" @click="retryKey++">다시 불러오기</button>
     </div>
 
-    <p v-else-if="!rankings?.items.length" class="muted">
+    <p v-else-if="!rankings?.items.length" class="empty muted">
       담은 매물이 없습니다. 아래 목록에서 비교할 매물을 담아보세요.
     </p>
 
     <template v-else>
-      <p
-        v-if="rankings.items.some(item => item.provisional && item.latestVisit)"
-        class="muted"
-      >
-        잠정 평가 매물은 추천 순위에서 제외됩니다.
-        충족률 기준은 {{ rankings.provisionalThreshold }}%입니다.
+      <p class="hint muted">
+        <span class="best-mark">파란 글씨</span>는 담은 매물 중 가장 좋은 값이에요.
+        <template v-if="rankings.items.some(item => item.provisional && item.latestVisit)">
+          체크 확인율이 {{ rankings.provisionalThreshold }}% 미만이면 잠정 평가라 순위에서 빠져요.
+        </template>
       </p>
-
       <p v-if="actionError" class="error" role="alert">{{ actionError }}</p>
 
-      <div class="comparison-list">
-        <article v-for="item in rankings.items" :key="item.planHouseId" class="house-card">
-          <div class="house-heading">
-            <h3>
-              <span v-if="item.house.label">{{ item.house.label }} · </span>
-              {{ item.house.title }}
-            </h3>
-            <span v-if="item.rank != null" class="chip">{{ item.rank }}위</span>
-          </div>
+      <!-- 매물 = 열, 비교 항목 = 행. 매물이 많으면 옆으로 스크롤 -->
+      <div class="table-wrap">
+        <table :style="{ '--cols': rankings.items.length }">
+          <thead>
+            <tr>
+              <th class="row-head"></th>
+              <th v-for="item in rankings.items" :key="item.planHouseId" class="house" :class="{ top: item.rank === 1 }">
+                <div class="rank">
+                  <span v-if="item.rank != null" class="rank-badge" :class="{ first: item.rank === 1 }">{{ item.rank }}위</span>
+                  <span v-else class="rank-badge none">순위 없음</span>
+                </div>
+                <div class="title">
+                  <span class="label">{{ item.house.label }}</span>
+                  <RouterLink v-if="item.house.id != null" :to="{ name: 'house-detail', params: { houseId: String(item.house.id) }, query: { planId } }" class="name">
+                    {{ item.house.title }}
+                  </RouterLink>
+                  <span v-else class="name">{{ item.house.title }}</span>
+                </div>
+                <div class="status">
+                  <span class="chip" :class="{ ok: item.stage === 'ANALYZED' }">{{ stages[item.stage] ?? item.stage }}</span>
+                  <span v-if="item.provisional && item.latestVisit" class="chip warn">잠정 평가</span>
+                  <span v-if="item.latestAnalysis?.needsReanalysis" class="chip warn">재정리 필요</span>
+                  <span v-if="item.latestAnalysis?.status === 'FAILED'" class="chip bad">AI 정리 실패</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
 
-          <p class="muted">
-            보증금 {{ withUnit(item.house.deposit, '만 원') }} ·
-            월세 {{ withUnit(item.house.monthlyRent, '만 원') }} ·
-            면적 {{ withUnit(item.house.area, '㎡') }} ·
-            역 도보 {{ withUnit(item.house.stationWalkMin, '분') }}
-          </p>
+          <tbody>
+            <!-- 집 정보 -->
+            <tr class="group"><th :colspan="rankings.items.length + 1">집 정보</th></tr>
+            <tr>
+              <th class="row-head">보증금</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.house.deposit, item, true) }">{{ money(item.house.deposit) }}</td>
+            </tr>
+            <tr>
+              <th class="row-head">월세</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.house.monthlyRent, item, true) }">{{ money(item.house.monthlyRent) }}</td>
+            </tr>
+            <tr>
+              <th class="row-head">면적</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.house.area, item) }">
+                {{ withUnit(item.house.area, '㎡') }} <small>{{ pyeong(item.house.area) }}</small>
+              </td>
+            </tr>
+            <tr>
+              <th class="row-head">역까지 도보</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.house.stationWalkMin, item, true) }">{{ withUnit(item.house.stationWalkMin, '분') }}</td>
+            </tr>
 
-          <div class="house-status">
-            <span class="chip">{{ stages[item.stage] ?? item.stage }}</span>
-            <span v-if="item.provisional && item.latestVisit" class="chip">잠정 평가</span>
-            <span v-if="item.latestAnalysis?.needsReanalysis" class="chip">재정리 필요</span>
-          </div>
+            <!-- 점수 -->
+            <tr class="group"><th :colspan="rankings.items.length + 1">방문 점수 <small>(100점 만점)</small></th></tr>
+            <tr class="total">
+              <th class="row-head">종합 점수</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.totalScore, item) }">
+                <template v-if="item.totalScore != null">
+                  <b>{{ item.totalScore }}</b>점
+                  <span class="bar"><i :style="{ width: `${item.totalScore}%` }"></i></span>
+                </template>
+                <span v-else class="none">방문하면 생겨요</span>
+              </td>
+            </tr>
+            <tr v-for="(label, key) in categories" :key="key">
+              <th class="row-head">{{ label }}</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId"
+                :class="{ best: isBest(rankings.items, i => i.categoryScores?.[key], item) }">
+                <template v-if="item.categoryScores?.[key] != null">
+                  {{ item.categoryScores[key] }}
+                  <span class="bar thin"><i :style="{ width: `${item.categoryScores[key]}%` }"></i></span>
+                </template>
+                <span v-else class="none">—</span>
+              </td>
+            </tr>
+            <tr>
+              <th class="row-head">체크 확인</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId">
+                <template v-if="item.latestVisit">
+                  {{ item.latestVisit.checked }} / {{ item.latestVisit.total }}
+                  <small>({{ withUnit(item.fillRate, '%') }})</small>
+                  <div v-if="item.uncheckedNames?.length" class="unchecked">
+                    <span :title="item.uncheckedNames.join(', ')">미확인 {{ item.uncheckedNames.length }}개</span>
+                    <RouterLink :to="{ name: 'visit-record', params: { visitId: String(item.latestVisit.id) }, query: { filter: 'unchecked' } }">
+                      확인하기
+                    </RouterLink>
+                  </div>
+                  <small class="date">{{ item.latestVisit.visitedOn }} 방문</small>
+                </template>
+                <span v-else class="none">방문 전</span>
+              </td>
+            </tr>
 
-          <dl class="score-grid">
-            <div>
-              <dt>종합 점수</dt>
-              <dd>{{ item.totalScore == null ? '점수 없음' : `${item.totalScore}점` }}</dd>
-            </div>
-            <div>
-              <dt>충족률</dt>
-              <dd>{{ withUnit(item.fillRate, '%') }}</dd>
-            </div>
-            <div v-for="(label, key) in categories" :key="key">
-              <dt>{{ label }}</dt>
-              <dd>{{ withUnit(item.categoryScores?.[key], '점') }}</dd>
-            </div>
-          </dl>
-
-          <p v-if="item.latestVisit" class="muted">
-            최근 방문 {{ item.latestVisit.visitedOn }} ·
-            {{ item.latestVisit.total }}개 중 {{ item.latestVisit.checked }}개 확인
-          </p>
-
-          <div v-if="item.latestVisit && item.uncheckedNames?.length" class="unchecked-notice">
-            <p><strong>미확인 항목 {{ item.uncheckedNames.length }}개</strong></p>
-            <p>{{ item.uncheckedNames.join(', ') }}</p>
-            <p v-if="item.provisional && item.fillRate != null && item.fillRate < rankings.provisionalThreshold">
-              현재 확인율 {{ item.fillRate }}% · 순위 산정 기준 {{ rankings.provisionalThreshold }}%
-            </p>
-            <RouterLink
-              class="btn"
-              :to="{
-                name: 'visit-record',
-                params: { visitId: String(item.latestVisit.id) },
-                query: { filter: 'unchecked' },
-              }"
-            >
-              미확인 항목 확인하기
-            </RouterLink>
-          </div>
-
-          <p v-if="item.latestAnalysis" class="muted">
-            {{ analysisStatuses[item.latestAnalysis.status] ?? item.latestAnalysis.status }}
-          </p>
-
-          <form
-            v-if="item.nextAction === 'RECORD_VISIT'"
-            class="visit-form"
-            @submit.prevent="runAction(item, $event)"
-          >
-            <label>
-              방문일
-              <input type="date" name="visitedOn" :value="todayForDateInput()" required />
-            </label>
-            <button type="submit" class="btn" :disabled="pendingHouseId != null">
-              {{ pendingHouseId === item.planHouseId ? '방문 생성 중…' : '방문 기록 시작' }}
-            </button>
-          </form>
-
-          <button
-            v-else-if="actionLabel(item) && !(item.nextAction === 'REVISIT' && item.latestVisit && item.uncheckedNames?.length)"
-            type="button"
-            class="btn"
-            :disabled="pendingHouseId != null"
-            @click="runAction(item)"
-          >
-            {{ pendingHouseId === item.planHouseId ? '처리 중…' : actionLabel(item) }}
-          </button>
-        </article>
+            <!-- 다음 할 일 -->
+            <tr class="actions">
+              <th class="row-head">다음 할 일</th>
+              <td v-for="item in rankings.items" :key="item.planHouseId">
+                <form v-if="item.nextAction === 'RECORD_VISIT'" class="visit-form" @submit.prevent="runAction(item, $event)">
+                  <input type="date" name="visitedOn" :value="todayForDateInput()" required aria-label="방문일" />
+                  <button type="submit" class="btn primary" :disabled="pendingHouseId != null">
+                    {{ pendingHouseId === item.planHouseId ? '만드는 중…' : '방문 기록 시작' }}
+                  </button>
+                </form>
+                <button
+                  v-else-if="actionLabel(item) && !(item.nextAction === 'REVISIT' && item.latestVisit && item.uncheckedNames?.length)"
+                  type="button"
+                  class="btn"
+                  :class="{ primary: item.nextAction === 'ANALYZE' }"
+                  :disabled="pendingHouseId != null"
+                  @click="runAction(item)"
+                >
+                  {{ pendingHouseId === item.planHouseId ? '처리 중…' : actionLabel(item) }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </template>
   </section>
 </template>
 
 <style scoped>
-.comparison-header,
-.house-heading,
-.house-status,
-.visit-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+.comparison-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.comparison-header h2 { margin: 0; font-size: 20px; }
+.count { font-size: 15px; font-weight: 400; color: #888; margin-left: 4px; }
+.sort { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #555; }
+.empty { padding: 24px 0; text-align: center; }
+.hint { margin: 10px 0 12px; font-size: 13px; }
+.best-mark { color: #2f6fed; font-weight: 700; }
 
-.comparison-header,
-.house-heading {
-  justify-content: space-between;
-}
+.table-wrap { overflow-x: auto; border: 1px solid #e5e5e5; border-radius: 10px; }
+table { width: 100%; min-width: calc(140px + var(--cols) * 200px); border-collapse: collapse; table-layout: fixed; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: middle; border-bottom: 1px solid #f1f1f1; font-size: 14px; }
+td + td, th.house + th.house { border-left: 1px solid #f1f1f1; }
 
-.comparison-header h2,
-.house-heading h3 {
-  margin: 0;
-}
+/* 왼쪽 행 이름: 옆으로 스크롤해도 고정 */
+.row-head { position: sticky; left: 0; z-index: 1; width: 140px; background: #fafbfc; color: #666; font-weight: 500; border-right: 1px solid #e5e5e5; }
 
-.comparison-list {
-  display: grid;
-  gap: 12px;
-  margin-top: 12px;
-}
+/* 위 매물 머리 */
+th.house { padding: 14px; background: #fff; border-bottom: 1px solid #e5e5e5; font-weight: 400; }
+th.house.top { background: #f4f8ff; }
+.rank-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f1f3f5; color: #555; }
+.rank-badge.first { background: #2f6fed; color: #fff; }
+.rank-badge.none { font-weight: 400; color: #999; }
+.title { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.label { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: #222; color: #fff; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.name { font-size: 16px; font-weight: 700; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name:hover { color: #2f6fed; }
+.status { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.house-card {
-  padding: 12px;
-  border: 1px solid #d9dee5;
-  border-radius: 8px;
-}
+/* 묶음 제목 줄 */
+tr.group th { position: sticky; left: 0; background: #f6f7f9; font-size: 12px; font-weight: 700; color: #888; padding: 6px 14px; }
+tr.group small { font-weight: 400; }
 
-.score-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
-  gap: 8px;
-  margin: 12px 0;
-}
+td small { color: #999; font-size: 12px; }
+td.best { color: #2f6fed; font-weight: 700; }
+.none { color: #bbb; font-size: 13px; }
 
-.score-grid dd {
-  margin: 4px 0 0;
-  font-weight: 600;
-}
-.unchecked-notice {
-  margin: 12px 0;
-  padding: 12px;
-  background: #f5f7fa;
-  border-radius: 8px;
-}
+/* 점수 막대 */
+.bar { display: block; height: 6px; margin-top: 6px; background: #eef0f3; border-radius: 999px; overflow: hidden; }
+.bar.thin { height: 4px; }
+.bar i { display: block; height: 100%; background: #9db6ee; border-radius: 999px; }
+td.best .bar i { background: #2f6fed; }
+tr.total td b { font-size: 22px; }
 
-.unchecked-notice p {
-  margin: 0 0 8px;
-}
+.unchecked { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 13px; color: #b35c00; }
+.unchecked a { color: #2f6fed; }
+.date { display: block; margin-top: 2px; }
+
+tr.actions td { padding: 12px 14px; border-bottom: none; }
+tr.actions th { border-bottom: none; }
+tr.actions .btn { width: 100%; text-align: center; }
+.visit-form { display: flex; flex-direction: column; gap: 6px; }
+.visit-form input { width: 100%; }
 </style>

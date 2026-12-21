@@ -2,6 +2,7 @@
 // 매물 지도: 목록에 있는 매물을 핀으로 보여 주고, "이 지역에서 다시 검색" 버튼으로 지도 영역 검색
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { loadKakaoMap } from '../utils/kakaoMap.js'
+import { priceShort } from '../utils/format.js'
 
 const props = defineProps({ houses: { type: Array, default: () => [] } })
 const emit = defineEmits(['search-area', 'select'])
@@ -37,7 +38,7 @@ function drawPins() {
     // 핀 = 가격이 적힌 작은 말풍선
     const el = document.createElement('div')
     el.className = 'pin'
-    el.textContent = h.monthlyRent ? `${h.deposit}/${h.monthlyRent}` : `전세 ${h.deposit}`
+    el.textContent = priceShort(h.deposit, h.monthlyRent)
     el.onclick = () => emit('select', h.id)
     const overlay = new kakao.maps.CustomOverlay({ position: pos, content: el, yAnchor: 1.3 })
     overlay.setMap(map)

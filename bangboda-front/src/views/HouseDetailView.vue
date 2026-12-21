@@ -1,12 +1,16 @@
 <script setup>
 // 와이어프레임: listing-detail = 매물 상세 (API #7, 담기 #16, 빼기 #17)
 // 로그인 안 해도 볼 수 있음. 로그인했으면 "어느 플랜 기준으로 볼지" 고르고 담기/빼기
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import HouseReviews from '../components/HouseReviews.vue'
 import { getHouse } from '../api/houses.js'
 import { getPlans, removeHouse, saveHouse } from '../api/plans.js'
 import { useAuthStore } from '../stores/auth.js'
+import RoomPlan from '../components/RoomPlan.vue'
+// 3D(three.js)는 커서 상세 화면을 열 때만 따로 불러옴 → 첫 화면이 느려지지 않게
+const Room3D = defineAsyncComponent(() => import('../components/Room3D.vue'))
+import { layoutKind, LAYOUT_NAMES } from '../utils/roomLayout.js'
 import { HOUSING_TYPES, areaText, floorText, priceText, stationText } from '../utils/format.js'
 
 const props = defineProps({ houseId: { type: String, required: true } })
@@ -59,6 +63,10 @@ watch(planId, loadHouse)
 
 const match = computed(() => house.value?.planMatch)
 
+// 방 미리보기: 3D / 평면도 중 무엇을 볼지
+const roomView = ref('3d')
+const layoutName = computed(() => LAYOUT_NAMES[layoutKind(Number(house.value?.area) || 20)])
+
 // 담기 / 빼기
 async function toggleSave() {
   busy.value = true
@@ -89,7 +97,7 @@ async function toggleSave() {
 
       <!-- 핵심 정보 -->
       <div class="card">
-        <p class="price">{{ priceText(house.deposit, house.monthlyRent) }} <span class="muted">만원</span></p>
+        <p class="price">{{ priceText(house.deposit, house.monthlyRent) }}</p>
         <dl class="info">
           <dt>면적</dt><dd>{{ areaText(house.area) }}</dd>
           <dt>층</dt><dd>{{ floorText(house.floor) }}</dd>
@@ -98,6 +106,23 @@ async function toggleSave() {
           <dt>계약일</dt><dd>{{ house.contractDate }}</dd>
           <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '-' }}</dd>
         </dl>
+      </div>
+
+      <!-- 방 미리보기: 면적·유형으로 만든 예시 배치 (실제 도면 아님) -->
+      <div v-if="house.area != null" class="card">
+        <div class="between">
+          <h2>방 미리보기 <span class="chip">{{ layoutName }} 예시</span></h2>
+          <div class="row">
+            <button class="btn" :class="{ primary: roomView === '3d' }" @click="roomView = '3d'">3D</button>
+            <button class="btn" :class="{ primary: roomView === 'plan' }" @click="roomView = 'plan'">평면도</button>
+          </div>
+        </div>
+        <Room3D v-if="roomView === '3d'" :house="house" />
+        <div v-else class="plan-wrap"><RoomPlan :house="house" :scale="40" detailed /></div>
+        <p class="muted">
+          실제 도면이 아니에요. 전용면적 {{ house.area }}㎡와 {{ HOUSING_TYPES[house.housingType] }} 유형으로 만든 예시 배치예요.
+          실제 구조는 방문할 때 꼭 확인하세요.
+        </p>
       </div>
 
       <!-- 플랜 기준 비교 + 담기 (로그인했을 때만) -->
@@ -163,4 +188,6 @@ h2 { font-size: 16px; margin: 0 0 8px; }
 .actions { margin-top: 12px; }
 .link { background: none; border: none; color: #2f6fed; padding: 0; margin-bottom: 8px; }
 .source { margin-top: 16px; }
+.plan-wrap { display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
+h2 .chip { font-weight: 400; margin-left: 6px; }
 </style>
