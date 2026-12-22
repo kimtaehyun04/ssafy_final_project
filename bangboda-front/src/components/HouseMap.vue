@@ -69,9 +69,9 @@ onBeforeUnmount(() => overlays.forEach((o) => o.setMap(null)))
 
 <style scoped>
 .map-wrap { position: relative; }
-.map { width: 100%; height: 360px; border-radius: 10px; background: #f1f3f5; }
+.map { width: 100%; height: 360px; border-radius: 10px; background: var(--fill); }
 .here { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
-.map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: #888; font-size: 14px; padding: 16px; text-align: center; }
+.map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--sub); font-size: 14px; padding: 16px; text-align: center; }
 /* 핀은 카카오가 지도 안에 넣는 요소라 :deep 으로 꾸밈 */
-:deep(.pin) { background: #2f6fed; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+:deep(.pin) { background: var(--blue); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
 </style>

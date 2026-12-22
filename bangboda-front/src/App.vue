@@ -53,8 +53,13 @@ router.afterEach(() => arrived())
 </template>
 
 <style scoped>
-/* 매물 찾기는 목록+지도를 나란히 두려고 넓게 */
-.page.wide { max-width: 1320px; }
+/* 매물 찾기: 바탕이 화면 끝까지. 파란색 대신 먹색을 이 화면에서만 씀 */
+.page.wide {
+  max-width: none; min-height: calc(100vh - 60px); padding: 0;
+  --text: #1b1b1b; --sub: #5c5c5c; --line: #e3e3e3; --fill: #f4f4f4;
+  --blue: #1b1b1b; --blue-soft: #f4f4f4;
+  color: var(--text); background: #fff;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* 홈이 아닌 화면끼리: 짧게 겹쳐 사라짐 */
@@ -62,6 +67,7 @@ router.afterEach(() => arrived())
   .page-leave-to { opacity: 0; }
   .page-enter-active { transition: opacity .25s ease, transform .3s ease; }
   .page-enter-from { opacity: 0; transform: translateY(8px); }
+  .page-enter-from.wide { transform: none; } /* 검색 줄이 메뉴에서 떨어져 보이지 않게 */
 }
 </style>
 
