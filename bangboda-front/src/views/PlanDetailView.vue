@@ -115,15 +115,12 @@ function onHousesChanged() {
 </template>
 
 <style scoped>
-.compare-card { scroll-margin-top: 24px; }
-.weights span { color: var(--accent); padding-inline: 8px; border-left: 1px solid var(--border); }
+.compare-card { scroll-margin-top: 80px; }
 .weights {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 16px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  margin: 10px 0 0;
 }
 
 .card + .card {

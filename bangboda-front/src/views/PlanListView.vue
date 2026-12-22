@@ -87,18 +87,18 @@ async function onDelete(plan) {
 </template>
 
 <style scoped>
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
 .list .card + .card { margin-top: 0; }
 .plan { cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
-.plan:hover { border-color: var(--accent-muted); box-shadow: 0 4px 14px rgba(95, 63, 38, 0.08); }
-.name { font: 600 22px/1.35 var(--serif); overflow-wrap: anywhere; text-decoration: none; }
+.plan:hover { border-color: #c5d6fb; box-shadow: 0 4px 14px rgba(47, 111, 237, 0.08); }
+.name { font-size: 18px; font-weight: 700; text-decoration: none; }
 .summary { margin: 6px 0 14px; }
-.steps { background: var(--bg); display: flex; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.steps { display: flex; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .steps li { flex: 1; padding: 10px 0; text-align: center; font-size: 13px; color: var(--sub); position: relative; }
 .steps li + li { border-left: 1px solid var(--line); }
-.steps b { display: block; font-size: 20px; color: var(--faint); }
-.steps li.done b { color: var(--accent); }
-.foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
+.steps b { display: block; font-size: 20px; color: #b0b8c1; }
+.steps li.done b { color: var(--blue); }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; }
 .top { margin: 0; font-size: 14px; }
 .empty { text-align: center; padding: 40px; }
 </style>

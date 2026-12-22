@@ -5,10 +5,10 @@ import { loadKakaoMap } from '../utils/kakaoMap.js'
 import { priceShort } from '../utils/format.js'
 
 const props = defineProps({ houses: { type: Array, default: () => [] } })
-const emit = defineEmits(['search-area', 'select', 'unavailable'])
+const emit = defineEmits(['search-area', 'select'])
 
 const box = ref(null)     // 지도가 그려질 <div>
-const ready = ref(false)
+const error = ref('')
 let kakao, map
 let overlays = []         // 지금 지도에 올린 핀들 (다시 그릴 때 지우려고)
 
@@ -18,10 +18,8 @@ onMounted(async () => {
     // 처음 위치: 역삼역 근처
     map = new kakao.maps.Map(box.value, { center: new kakao.maps.LatLng(37.5006, 127.0365), level: 5 })
     drawPins()
-    ready.value = true
   } catch (e) {
-    console.warn('[Kakao Map]', e.message)
-    emit('unavailable')
+    error.value = e.message
   }
 })
 
@@ -52,7 +50,6 @@ function drawPins() {
 
 // 지금 보이는 네모 영역 → 부모에게 전달 (#5 swLat, swLng, neLat, neLng)
 function searchHere() {
-  if (!map) return
   const b = map.getBounds()
   const sw = b.getSouthWest()
   const ne = b.getNorthEast()
@@ -65,15 +62,16 @@ onBeforeUnmount(() => overlays.forEach((o) => o.setMap(null)))
 <template>
   <div class="map-wrap">
     <div ref="box" class="map"></div>
-    <button v-if="ready" class="btn here" @click="searchHere">이 지역에서 다시 검색</button>
+    <button v-if="!error" class="btn here" @click="searchHere">이 지역에서 다시 검색</button>
+    <p v-if="error" class="map-error">{{ error }}</p>
   </div>
 </template>
 
 <style scoped>
 .map-wrap { position: relative; }
-.map { width: 100%; height: 360px; border-radius: 0; background: var(--fill); }
+.map { width: 100%; height: 360px; border-radius: 10px; background: #f1f3f5; }
 .here { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.map-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: #888; font-size: 14px; padding: 16px; text-align: center; }
 /* 핀은 카카오가 지도 안에 넣는 요소라 :deep 으로 꾸밈 */
-:deep(.pin) { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 3px; box-shadow: 0 2px 8px #321a1233; cursor: pointer; white-space: nowrap; }
-.here { white-space: nowrap; }
+:deep(.pin) { background: #2f6fed; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
 </style>

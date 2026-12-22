@@ -134,13 +134,13 @@ const furnitureShape = {
 
 <style scoped>
 .plan { display: block; }
-.wall { stroke: var(--text); }
-.door line, .door path { stroke: var(--text); stroke-width: 1; fill: none; }
+.wall { stroke: #222; }
+.door line, .door path { stroke: #222; stroke-width: 1; fill: none; }
 .window line { stroke: #4a7fa8; stroke-width: 1.2; }
 .furniture rect, .furniture path { fill: #fff; stroke: #8a8172; stroke-width: 1; }
-.labels text { text-anchor: middle; fill: var(--text); }
+.labels text { text-anchor: middle; fill: #333; }
 .labels .name { font-size: 13px; font-weight: 700; }
-.labels .size { font-size: 12px; fill: var(--sub); }
-.dims line { stroke: var(--faint); stroke-width: 1; }
-.dims text { font-size: 12px; fill: var(--sub); text-anchor: middle; }
+.labels .size { font-size: 12px; fill: #777; }
+.dims line { stroke: #999; stroke-width: 1; }
+.dims text { font-size: 12px; fill: #666; text-anchor: middle; }
 </style>

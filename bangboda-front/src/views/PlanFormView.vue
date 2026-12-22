@@ -174,17 +174,16 @@ async function onSubmit() {
 </template>
 
 <style scoped>
-section { max-width: 880px; margin-inline: auto; }
 .form { display: flex; flex-direction: column; gap: 12px; }
 .form .card + .card { margin-top: 0; }
 h2 { font-size: 17px; margin: 0 0 14px; }
 .desc { margin: -8px 0 14px; }
 .card .field { margin-bottom: 12px; }
 .field input, .field .unit-input { width: 100%; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 14px; }
 .check { display: flex; gap: 8px; align-items: center; font-size: 15px; margin-top: 18px; cursor: pointer; }
-.count { margin: 4px 0 0; padding: 10px 14px; background: var(--accent-soft); border-radius: 8px; color: var(--accent); font-size: 14px; }
-.btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.count { margin: 4px 0 0; padding: 10px 14px; background: var(--blue-soft); border-radius: 8px; color: #1b4fc4; font-size: 14px; }
+.btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
 .weight { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
 .wname { width: 40px; font-size: 15px; font-weight: 600; }
 .weight input[type='range'] { flex: 1; }
@@ -196,9 +195,4 @@ h2 { font-size: 17px; margin: 0 0 14px; }
 .actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 35%); }
 .actions .btn { padding: 12px 22px; font-size: 15px; }
 .save { min-width: 160px; }
-@media (max-width: 580px) {
-  .grid { grid-template-columns: minmax(0,1fr); }
-  .weight { gap: 8px; }
-  .actions { flex-wrap: wrap; }
-}
 </style>

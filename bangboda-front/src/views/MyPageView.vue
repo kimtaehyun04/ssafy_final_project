@@ -121,12 +121,12 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 .card + .card { margin-top: 12px; }
 
 .profile { display: flex; align-items: center; gap: 16px; padding: 20px 24px; }
-.avatar { font-family: var(--serif); flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+.avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 22px; font-weight: 700; }
 .who { flex: 1; min-width: 0; }
-.name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
-.nick { font: 600 21px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.name-row { display: flex; align-items: center; gap: 8px; height: 36px; }
+.nick { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .edit { border: none; background: none; padding: 2px 4px; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
-.edit:hover { color: var(--accent); }
+.edit:hover { color: var(--blue); }
 .nick-input { width: 220px; height: 34px; font-size: 16px; font-weight: 600; padding: 0 10px; }
 .len { font-size: 12px; color: var(--faint); width: 36px; }
 .btn.sm { padding: 6px 12px; font-size: 13px; }
@@ -137,13 +137,8 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 .stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12px; color: var(--sub); white-space: nowrap; }
 .stats a:hover { background: var(--fill); }
-.stats a:hover b { color: var(--accent); }
+.stats a:hover b { color: var(--blue); }
 
 .bottom { margin-top: 28px; text-align: right; }
 @media (max-width: 720px) { .profile { flex-wrap: wrap; } .stats { border-left: none; padding-left: 0; width: 100%; justify-content: space-around; } }
-@media(max-width: 560px) {
-  .who { flex-basis: 100%; }
-  .stats { flex-wrap: wrap; }
-  .nick { max-width: 72%; }
-}
 </style>

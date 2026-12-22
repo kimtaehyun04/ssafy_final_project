@@ -34,8 +34,8 @@ async function onCredential(idToken) {
 
 <template>
   <section class="login">
-    <h1>방보다 로그인</h1>
-    <p>Google 계정으로 시작하세요.<br>처음 로그인하면 자동으로 가입돼요.</p>
+    <h1>방보다</h1>
+    <p>Google 계정으로 시작하기. 처음이면 자동으로 가입돼요.</p>
     <GoogleLoginButton @credential="onCredential" />
     <p v-if="loading">로그인 중...</p>
     <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
@@ -44,7 +44,6 @@ async function onCredential(idToken) {
 </template>
 
 <style scoped>
-.login { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-p { color: var(--sub); line-height: 1.8; }
-.error { color: var(--red); }
+.login { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 48px; }
+.error { color: #d33; }
 </style>

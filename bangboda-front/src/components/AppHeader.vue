@@ -12,7 +12,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <header class="mast" :class="{ interior: $route.name !== 'home' }">
+  <header class="header" :class="{ onhome: $route.name === 'home' }">
     <div class="inner">
       <RouterLink to="/" class="logo">
         <!-- 로고: 문 열림 도면 기호 -->
@@ -24,77 +24,37 @@ async function onLogout() {
         <RouterLink to="/plans">내 플랜</RouterLink>
         <template v-if="auth.isLoggedIn">
           <RouterLink to="/mypage" class="me">
+            <span class="avatar" aria-hidden="true">{{ (auth.member?.nickname ?? '나').slice(0, 1) }}</span>
             마이페이지
           </RouterLink>
           <button type="button" class="logout" @click="onLogout">로그아웃</button>
         </template>
-        <RouterLink v-else to="/login" class="login">로그인 <span aria-hidden="true">↗</span></RouterLink>
+        <RouterLink v-else to="/login" class="login">로그인</RouterLink>
       </nav>
     </div>
   </header>
 </template>
 
 <style scoped>
-.mast {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 50;
-  color: #fff;
-  text-shadow: 0 1px 6px #180e09aa;
-}
-.inner, nav, .logo { display: flex; align-items: center; }
-.inner { padding: clamp(22px, 4vh, 42px) 3vw 0; justify-content: space-between; }
-.logo { gap: 8px; font: 600 clamp(22px,1.7vw,34px) Batang,serif; letter-spacing: .12em; }
-.logo svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; width: 30px; height: 30px; }
-a { text-decoration: none; }
-nav { gap: 2vw; }
-nav a, .logout {
-  border: none;
-  background: transparent;
-  padding: 8px 0;
-  font-size: clamp(15px,1vw,19px);
-  font-weight: 500;
-  text-shadow: inherit;
-}
-nav a:hover, .logout:hover, .router-link-exact-active:not(.logo) {
-  text-decoration: underline;
-  text-underline-offset: 7px;
-}
-@media (max-width: 640px) {
-  .inner { padding: 20px 5vw 0; flex-wrap: wrap; gap: 8px; }
-  nav { gap: 14px; }
-  nav a, .logout { font-size: 14px; }
-}
-.interior {
-  position: relative;
-  z-index: 5;
-  color: var(--text);
-  text-shadow: none;
-}
-.interior .inner {
-  width: var(--spread);
-  margin: auto;
-  padding: clamp(22px, 2.4vw, 38px) 0;
-}
-.interior .logo { font: 600 clamp(21px, 1.6vw, 30px) var(--serif); letter-spacing: .08em; }
-.interior nav { gap: clamp(18px, 3vw, 50px); }
-.interior nav a, .interior .logout { font-size: clamp(14px, 1vw, 17px); }
-.login span { display: none; }
-.interior .login span {
-  display: inline-grid;
-  place-items: center;
-  margin-left: 8px;
-  width: 24px;
-  height: 24px;
-  border-radius: 3px;
-  background: var(--text);
-  color: white;
-  font: 15px Arial;
-}
-@media(max-width: 640px) {
-  .interior .inner { padding: 16px 0; }
-  .interior nav { gap: 14px; }
-  .interior .logo { font-size: 19px; gap: 4px; }
-  .interior .login span { display: none; }
-}
+.header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+/* 본문(.page)과 같은 폭으로 맞춤 */
+.inner { max-width: 960px; height: 60px; margin: 0 auto; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 20px; letter-spacing: -0.03em; text-decoration: none; color: var(--text); }
+.logo svg { width: 26px; height: 26px; fill: var(--blue); stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav { display: flex; gap: 4px; align-items: center; }
+nav a, .logout { padding: 8px 12px; border-radius: 8px; font-size: 15px; font-weight: 500; color: #4e5968; text-decoration: none; border: none; background: none; }
+nav a:hover, .logout:hover { background: var(--fill); color: var(--text); }
+nav a.router-link-exact-active { color: var(--blue); font-weight: 700; }
+.me { display: flex; align-items: center; gap: 6px; }
+.avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 700; }
+.logout { color: var(--faint); font-size: 14px; }
+.login { background: var(--blue) !important; color: #fff !important; font-weight: 700 !important; margin-left: 4px; }
+/* 홈 첫 화면: 영상 위에 투명하게 겹침 */
+.header.onhome { position: absolute; inset: 0 0 auto; background: transparent; backdrop-filter: none; border-bottom: none; }
+.onhome .inner { max-width: none; height: auto; padding: clamp(22px, 4vh, 42px) 3vw 0; }
+.onhome .logo, .onhome nav a, .onhome .logout { color: #fff; text-shadow: 0 1px 6px #180e09aa; }
+.onhome .logo svg { fill: none; stroke: #fff; }
+.onhome nav a:hover, .onhome .logout:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+.onhome nav a.router-link-exact-active { color: #fff; }
+.onhome .avatar { background: rgba(255, 255, 255, 0.2); color: #fff; }
 </style>

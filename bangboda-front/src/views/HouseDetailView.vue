@@ -106,12 +106,12 @@ async function toggleSave() {
           </div>
           <dl class="info">
             <dt>건축년도</dt><dd>{{ house.buildYear ?? '-' }}</dd>
-            <dt>계약일</dt><dd>{{ house.contractDate }}</dd>
-            <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '-' }}</dd>
+            <dt>등록일</dt><dd>{{ house.contractDate }}</dd>
+            <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '협의' }}</dd>
           </dl>
           <!-- 데이터 출처 (WBS 8.3) -->
           <p class="muted source">
-            출처: {{ house.source.label }} ({{ house.source.contractMonth }} 계약)
+            출처: {{ house.source.label }} ({{ house.source.contractMonth }} 등록)
             <template v-if="house.source.usedInScore"> · 비용 점수 계산에 사용</template>
           </p>
         </div>
@@ -171,7 +171,7 @@ async function toggleSave() {
       <!-- 현장에서 확인할 것 -->
       <div class="card">
         <h2>방문할 때 꼭 확인하세요</h2>
-        <p class="muted">실거래 데이터에는 없는 정보예요.</p>
+        <p class="muted">매물 정보에는 없는 내용이에요.</p>
         <div class="row">
           <span v-for="c in house.checkOnSite" :key="c" class="chip warn">{{ c }}</span>
         </div>
@@ -187,10 +187,10 @@ async function toggleSave() {
 h2 { font-size: 17px; margin: 0 0 10px; }
 .back { background: none; border: none; color: var(--sub); padding: 0; margin-bottom: 8px; font-size: 14px; }
 .back:hover { color: var(--text); }
-.top-grid { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 12px; align-items: start; margin-bottom: 12px; }
+.top-grid { display: grid; grid-template-columns: 1fr 340px; gap: 12px; align-items: start; margin-bottom: 12px; }
 .top-grid .card + .card { margin-top: 0; }
 .side { position: sticky; top: 76px; }
-.price { color: var(--accent); font-size: 26px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.02em; }
+.price { font-size: 26px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.02em; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .tiles div { background: var(--fill); border-radius: 10px; padding: 12px 14px; }
 .tiles span { display: block; font-size: 13px; color: var(--sub); margin-bottom: 2px; }
@@ -202,7 +202,7 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .actions .btn { flex: 1; }
 .source { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .notice { margin: 10px 0 0; font-size: 13px; color: var(--sub); }
-.plan-wrap { background: var(--bg); border-radius: 6px; display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
+.plan-wrap { display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
 h2 .chip { font-weight: 500; margin-left: 6px; vertical-align: 2px; }
 @media (max-width: 820px) { .top-grid { grid-template-columns: 1fr; } .side { position: static; } }
 </style>
