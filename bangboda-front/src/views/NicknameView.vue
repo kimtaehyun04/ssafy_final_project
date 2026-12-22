@@ -30,10 +30,15 @@ async function onSubmit() {
 <template>
   <section>
     <h1>닉네임을 정해 주세요</h1>
-    <form @submit.prevent="onSubmit">
-      <input v-model="nickname" maxlength="30" placeholder="예: 기린" />
-      <button type="submit">시작하기</button>
+    <form class="nickname" @submit.prevent="onSubmit">
+      <input aria-label="닉네임" v-model="nickname" maxlength="30" placeholder="예: 기린" />
+      <button class="btn primary" type="submit">시작하기</button>
     </form>
-    <p v-if="errorMessage" style="color: #d33">{{ errorMessage }}</p>
+    <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
   </section>
 </template>
+
+<style scoped>
+.nickname { margin-top: 24px; display: grid; gap: 12px; }
+.nickname input { min-width: 0; }
+</style>

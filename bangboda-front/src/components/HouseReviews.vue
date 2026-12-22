@@ -82,13 +82,13 @@ h2 { font-size: 18px; margin: 0; }
 .list { margin: 0; padding: 0; list-style: none; }
 .review { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
 .score { flex: none; width: 40px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
-.score.good { background: var(--blue-soft); color: var(--blue); }
-.score.mid { background: var(--fill); color: #4e5968; }
-.score.bad { background: var(--red-soft); color: #c62828; }
+.score.good { background: var(--accent-soft); color: var(--accent); }
+.score.mid { background: var(--fill); color: var(--sub); }
+.score.bad { background: var(--red-soft); color: var(--red); }
 .comment { flex: 1; margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .comment.none { color: var(--sub); font-size: 14px; }
 .date { flex: none; font-size: 13px; color: var(--faint); white-space: nowrap; }
-.total .good { color: var(--blue); } .total .mid { color: var(--text); } .total .bad { color: var(--red); }
+.total .good { color: var(--accent); } .total .mid { color: var(--text); } .total .bad { color: var(--red); }
 
-.more { margin-top: 2px; border: none; background: none; padding: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--blue); }
+.more { margin-top: 2px; border: none; background: none; padding: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--accent); }
 </style>

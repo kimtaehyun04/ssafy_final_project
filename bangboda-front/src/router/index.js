@@ -9,7 +9,8 @@ import { setSessionExpiredHandler } from '../api/http.js'
 
 const routes = [
   // ---- 로그인 없이 볼 수 있는 화면 ----
-  { path: '/', name: 'home', component: () => import('../views/HomeView.vue') }, // home: 매물 검색(목록+지도)
+  { path: '/', name: 'home', component: () => import('../views/LandingView.vue') },
+  { path: '/houses', name: 'houses', component: () => import('../views/HomeView.vue') }, // 매물 검색(목록+지도)
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { guestOnly: true } }, // login
   { path: '/houses/:houseId', name: 'house-detail', component: () => import('../views/HouseDetailView.vue'), props: true }, // listing-detail
 

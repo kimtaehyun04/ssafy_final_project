@@ -77,32 +77,30 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
 
 <template>
   <section>
-    <h1>매물 찾기</h1>
-
-    <!-- 검색 조건 -->
     <form class="card filters" @submit.prevent="onSearch">
-      <div class="row">
-        <input v-model="filters.keyword" placeholder="지역·역 이름 (예: 역삼)" class="grow" />
-        <span class="unit-input"><input v-model="filters.depositMax" type="number" min="0" placeholder="보증금 최대" /><em>만원</em></span>
-        <span class="unit-input"><input v-model="filters.rentMax" type="number" min="0" placeholder="월세 최대" /><em>만원</em></span>
-        <span class="unit-input"><input v-model="filters.areaMin" type="number" min="0" placeholder="최소 면적" /><em>㎡</em></span>
+      <div class="fields">
+        <label class="grow limit">지역·역 이름<input type="search" aria-label="지역 또는 역 이름" v-model="filters.keyword" placeholder="예: 역삼역" /></label>
+        <label class="limit">보증금 최대<span class="unit-input"><input v-model="filters.depositMax" type="number" min="0" aria-label="최대 보증금(만원)" placeholder="무관" /><em>만원</em></span></label>
+        <label class="limit">월세 최대<span class="unit-input"><input v-model="filters.rentMax" type="number" min="0" aria-label="최대 월세(만원)" placeholder="무관" /><em>만원</em></span></label>
+        <label class="limit">최소 면적<span class="unit-input"><input v-model="filters.areaMin" type="number" min="0" aria-label="최소 면적(제곱미터)" placeholder="무관" /><em>㎡</em></span></label>
+        <button type="submit" class="btn primary">검색　→</button>
       </div>
       <div class="row">
         <label v-for="(name, key) in HOUSING_TYPES" :key="key" class="check toggle">
           <input v-model="filters.types" type="checkbox" :value="key" /> {{ name }}
         </label>
-        <button type="button" class="link" @click="showDetail = !showDetail">상세 필터 {{ showDetail ? '▲' : '▼' }}</button>
+        <button type="button" class="link" :aria-expanded="showDetail" @click="showDetail = !showDetail">상세 필터 {{ showDetail ? '▲' : '▼' }}</button>
       </div>
 
       <!-- 상세 필터 (WBS 5.3) -->
       <div v-if="showDetail" class="row">
-        <select v-model="filters.walkMinMax">
+        <select aria-label="역 거리" v-model="filters.walkMinMax">
           <option value="">역 거리 상관없음</option>
           <option value="5">역 도보 5분 이내</option>
           <option value="10">역 도보 10분 이내</option>
           <option value="15">역 도보 15분 이내</option>
         </select>
-        <select v-model="filters.recentMonths">
+        <select aria-label="계약 시기" v-model="filters.recentMonths">
           <option value="">계약 시기 상관없음</option>
           <option value="1">최근 1개월 계약</option>
           <option value="3">최근 3개월 계약</option>
@@ -110,54 +108,73 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
         <label class="check"><input v-model="filters.excludeLowFloor" type="checkbox" /> 1층·반지하 제외</label>
         <label class="check"><input v-model="filters.hasReview" type="checkbox" /> 후기 있는 매물만</label>
       </div>
-
-      <div class="between">
-        <select v-model="filters.sort" @change="load(1)">
-          <option v-for="(name, key) in SORTS" :key="key" :value="key">{{ name }}</option>
-        </select>
-        <button type="submit" class="btn primary">검색</button>
-      </div>
     </form>
-
-    <!-- 지도 (핀 = 이번 쪽 매물) -->
-    <HouseMap :houses="result.items" @search-area="onSearchArea" @select="(id) => router.push(`/houses/${id}`)" />
-
-    <!-- 결과 목록 -->
-    <div class="between result-head">
-      <p>
-        조건에 맞는 매물 <b>{{ result.totalCount.toLocaleString() }}곳</b>
-        <span v-if="area" class="chip">지도 영역 안 <button class="link" @click="onSearch">✕</button></span>
-      </p>
-      <p class="muted">국토교통부 전월세 실거래가 기준</p>
+    <div class="result-head between">
+      <h1>매물 찾기 <small v-if="!loading && !error">{{ result.totalCount.toLocaleString() }}곳</small></h1>
+      <button v-if="area" class="chip clear" @click="onSearch">지도 영역 해제 ×</button>
+      <select aria-label="매물 정렬" v-model="filters.sort" @change="load(1)">
+        <option v-for="(name, key) in SORTS" :key="key" :value="key">{{ name }}</option>
+      </select>
     </div>
+    <div class="results">
+      <div class="results-list" aria-live="polite">
+        <p class="source">국토교통부 전월세 실거래가 기준</p>
+        <p v-if="loading" class="muted">불러오는 중...</p>
+        <p v-else-if="error" class="error">{{ error }}</p>
+        <p v-else-if="result.items.length === 0" class="muted">조건에 맞는 매물이 없어요. 조건을 조금 넓혀 보세요.</p>
+        <template v-else>
+          <HouseCard v-for="h in result.items" :key="h.id" :house="h" />
 
-    <p v-if="loading" class="muted">불러오는 중...</p>
-    <p v-else-if="error" class="error">{{ error }}</p>
-    <p v-else-if="result.items.length === 0" class="muted">조건에 맞는 매물이 없어요. 조건을 조금 넓혀 보세요.</p>
-    <template v-else>
-      <HouseCard v-for="h in result.items" :key="h.id" :house="h" />
-
-      <!-- 쪽 넘기기 -->
-      <div class="row pager">
-        <button class="btn" :disabled="result.page <= 1" @click="load(result.page - 1)">이전</button>
-        <span>{{ result.page }} / {{ totalPages() }}</span>
-        <button class="btn" :disabled="result.page >= totalPages()" @click="load(result.page + 1)">다음</button>
+          <!-- 쪽 넘기기 -->
+          <div class="row pager">
+            <button class="btn" :disabled="result.page <= 1" @click="load(result.page - 1)">이전</button>
+            <span>{{ result.page }} / {{ totalPages() }}</span>
+            <button class="btn" :disabled="result.page >= totalPages()" @click="load(result.page + 1)">다음</button>
+          </div>
+        </template>
       </div>
-    </template>
+      <HouseMap :houses="result.items" @search-area="onSearchArea" @select="(id) => router.push(`/houses/${id}`)" />
+    </div>
   </section>
 </template>
 
 <style scoped>
-.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-.filters .unit-input { width: 160px; }
-.grow { flex: 1; min-width: 180px; }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px 26px; box-shadow: 0 9px 30px #3c281412; }
+.fields { display: grid; grid-template-columns: 2fr repeat(3, 1fr) 120px; gap: 12px; }
+.limit { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 600; color: var(--sub); }
+.fields input, .unit-input { min-width: 0; width: 100%; }
+.fields .primary { align-self: end; min-height: 43px; }
 .check { display: flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
-/* 유형 고르기: 체크박스 대신 눌리는 칩 */
-.toggle { padding: 7px 14px; border: 1px solid #d1d6db; border-radius: 999px; background: #fff; font-weight: 500; }
+.toggle { padding: 6px 15px; border: 1px solid var(--line); border-radius: 999px; font-weight: 500; }
 .toggle input { position: absolute; opacity: 0; pointer-events: none; }
-.toggle:has(input:checked) { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
-.toggle:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.2); }
-.link { background: none; border: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 0 6px; }
-.result-head { margin-top: 12px; }
-.pager { justify-content: center; margin-top: 16px; }
+.toggle:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.toggle:has(input:focus-visible) { outline: 2px solid var(--accent-muted); }
+.link { background: none; border: none; color: var(--accent); font-size: 14px; padding: 8px; }
+.result-head { margin: 30px 0 18px; }
+.result-head select { margin-left: auto; }
+h1 small { font: 500 17px system-ui; color: var(--accent); margin-left: 6px; }
+.clear { border: none; }
+.results { display: grid; grid-template-columns: minmax(430px, 42%) minmax(0, 1fr); gap: 2vw; align-items: start; }
+.results-list { min-width: 0; }
+.source { font-size: 13px; color: var(--sub); margin: 0 0 14px; }
+.pager { justify-content: center; margin-top: 20px; gap: 20px; }
+.results :deep(.map-wrap) { position: sticky; top: 20px; }
+.results :deep(.map) { height: clamp(420px, 71vh, 920px); }
+@media(max-width: 1020px) {
+  .fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .fields .grow { grid-column: span 2; }
+  .fields .primary { grid-column: 3; grid-row: 1; }
+  .results { grid-template-columns: minmax(0,1fr); gap: 22px; }
+  .results :deep(.map-wrap) { grid-row: 1; position: relative; top: auto; }
+  .results :deep(.map) { height: clamp(240px, 38vh, 380px); }
+}
+@media(max-width: 560px) {
+  .fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .fields .primary { grid-column: auto; grid-row: auto; }
+  .toggle { padding: 6px 10px; font-size: 13px; }
+  .filters { gap: 10px; }
+  .result-head { margin-top: 22px; }
+  .result-head select { font-size: 13px; }
+  .fields input { font-size: 14px; padding-left: 8px; }
+}
 </style>

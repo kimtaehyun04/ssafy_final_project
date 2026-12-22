@@ -57,5 +57,5 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.error { color: #d33; font-size: 14px; }
+.error { color: var(--red); font-size: 14px; }
 </style>

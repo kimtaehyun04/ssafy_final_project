@@ -182,39 +182,39 @@ onBeforeUnmount(() => {
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 14px; }
 .head h2 { margin: 0 0 4px; }
 .sub { margin: 0; font-size: 14px; color: var(--sub); }
-.count { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 600; color: #4e5968; }
-.count.full { background: var(--blue-soft); color: var(--blue); }
-.error { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--red-soft); color: #c62828; font-size: 14px; }
+.count { flex: none; padding: 4px 10px; border-radius: 999px; background: var(--fill); font-size: 13px; font-weight: 600; color: var(--sub); }
+.count.full { background: var(--accent-soft); color: var(--accent); }
+.error { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--red-soft); color: var(--red); font-size: 14px; }
 
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tile { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .frame { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--fill); border: 1px solid var(--line); }
 .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .frame-msg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 13px; color: var(--sub); border: none; background: none; line-height: 1.5; }
-.retry:hover { color: var(--blue); }
+.retry:hover { color: var(--accent); }
 .foot { display: flex; justify-content: space-between; align-items: center; }
 
-.add { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed #c5ccd3; border-radius: 10px; background: #fff; color: var(--blue); cursor: pointer; transition: background 0.12s, border-color 0.12s; }
-.add:hover { background: var(--blue-soft); border-color: var(--blue); }
-.add:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.add { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed var(--border); border-radius: 10px; background: #fff; color: var(--accent); cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.add:hover { background: var(--accent-soft); border-color: var(--accent); }
+.add:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .add strong { font-size: 14px; color: var(--text); }
 .add span { font-size: 13px; color: var(--sub); }
 .add.off { opacity: 0.5; cursor: default; pointer-events: none; }
 .file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 
-.pending .frame { border: 2px solid var(--blue); }
-.badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; }
+.pending .frame { border: 2px solid var(--accent); }
+.badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
 .pending-body { display: grid; gap: 8px; }
 .consent { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 .consent.required { align-items: center; white-space: nowrap; padding: 8px 10px; border-radius: 8px; background: var(--orange-soft); }
-.consent.required.done { background: var(--blue-soft); }
+.consent.required.done { background: var(--accent-soft); }
 .consent.required em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--orange); }
-.consent.required.done em { color: var(--blue); }
+.consent.required.done em { color: var(--accent); }
 .consent.required b { font-size: 13px; font-weight: 600; }
 .actions { display: flex; gap: 6px; }
 .actions .btn { flex: 1; padding: 7px 10px; font-size: 13px; }
 
-.empty .frame { background: #fafbfc; border-style: dashed; }
+.empty .frame { background: var(--bg); border-style: dashed; }
 
 @media (max-width: 720px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

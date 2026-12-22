@@ -78,27 +78,27 @@ async function onWithdraw() {
     <p v-if="error" class="error">{{ error }}</p>
 
     <template v-if="auth.member">
-      <!-- 내 정보 -->
-      <div class="card">
-        <div v-if="!editing" class="between">
-          <div>
+      <!-- 내 정보 + 활동 숫자 한 카드 -->
+      <div class="card profile">
+        <span class="avatar" aria-hidden="true">{{ (editing ? nickname : auth.member.nickname)?.slice(0, 1) || '?' }}</span>
+        <div class="who">
+          <div v-if="!editing" class="name-row">
             <p class="nick">{{ auth.member.nickname }}</p>
-            <p class="muted">{{ auth.member.email }} · {{ auth.member.joinedAt }} 가입</p>
+            <button type="button" class="edit" @click="startEdit">닉네임 수정</button>
           </div>
-          <button class="btn" @click="startEdit">닉네임 수정</button>
+          <form v-else class="name-row" @submit.prevent="saveNickname" @keydown.esc="editing = false">
+            <input v-model="nickname" maxlength="30" class="nick-input" aria-label="새 닉네임" autofocus />
+            <span class="len">{{ nickname.length }}/30</span>
+            <button type="submit" class="btn sm primary" :disabled="saving">저장</button>
+            <button type="button" class="btn sm" @click="editing = false">취소</button>
+          </form>
+          <p class="muted">{{ auth.member.email }} · {{ auth.member.joinedAt }} 가입</p>
         </div>
-        <form v-else class="row" @submit.prevent="saveNickname">
-          <input v-model="nickname" maxlength="30" class="grow" />
-          <button type="button" class="btn" @click="editing = false">취소</button>
-          <button type="submit" class="btn primary" :disabled="saving">저장</button>
-        </form>
-      </div>
-
-      <!-- 활동 요약 -->
-      <div class="card stats">
-        <RouterLink to="/plans"><b>{{ auth.member.planCount }}</b><span>플랜</span></RouterLink>
-        <div><b>{{ auth.member.visitCount }}</b><span>방문 기록</span></div>
-        <div><b>{{ auth.member.publicReviewCount }}</b><span>공개 후기</span></div>
+        <div class="stats">
+          <RouterLink to="/plans"><b>{{ auth.member.planCount }}</b><span>플랜</span></RouterLink>
+          <div><b>{{ auth.member.visitCount }}</b><span>방문 기록</span></div>
+          <div><b>{{ auth.member.publicReviewCount }}</b><span>공개 후기</span></div>
+        </div>
       </div>
 
       <!-- 후기 공개 설정 (#26~29) : 태현 WBS 9.1 -->
@@ -117,14 +117,33 @@ async function onWithdraw() {
 
 <style scoped>
 h2 { font-size: 16px; margin: 0 0 12px; }
-.nick { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
 .card p { margin: 0; }
-.grow { flex: 1; }
-.stats { display: flex; justify-content: space-around; text-align: center; margin-top: 12px; }
-.stats > * { display: flex; flex-direction: column; gap: 4px; text-decoration: none; }
-.stats b { font-size: 22px; }
-.stats span { font-size: 13px; color: var(--sub); }
-.stats a:hover b { color: var(--blue); }
 .card + .card { margin-top: 12px; }
+
+.profile { display: flex; align-items: center; gap: 16px; padding: 20px 24px; }
+.avatar { font-family: var(--serif); flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+.who { flex: 1; min-width: 0; }
+.name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
+.nick { font: 600 21px var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.edit { border: none; background: none; padding: 2px 4px; font-size: 13px; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+.edit:hover { color: var(--accent); }
+.nick-input { width: 220px; height: 34px; font-size: 16px; font-weight: 600; padding: 0 10px; }
+.len { font-size: 12px; color: var(--faint); width: 36px; }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.who .muted { margin-top: 2px; font-size: 13px; }
+
+.stats { flex: none; display: flex; gap: 4px; padding-left: 20px; border-left: 1px solid var(--line); }
+.stats > * { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; padding: 4px 8px; border-radius: 8px; text-decoration: none; color: inherit; }
+.stats b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 12px; color: var(--sub); white-space: nowrap; }
+.stats a:hover { background: var(--fill); }
+.stats a:hover b { color: var(--accent); }
+
 .bottom { margin-top: 28px; text-align: right; }
+@media (max-width: 720px) { .profile { flex-wrap: wrap; } .stats { border-left: none; padding-left: 0; width: 100%; justify-content: space-around; } }
+@media(max-width: 560px) {
+  .who { flex-basis: 100%; }
+  .stats { flex-wrap: wrap; }
+  .nick { max-width: 72%; }
+}
 </style>

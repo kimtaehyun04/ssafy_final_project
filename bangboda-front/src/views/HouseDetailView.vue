@@ -187,10 +187,10 @@ async function toggleSave() {
 h2 { font-size: 17px; margin: 0 0 10px; }
 .back { background: none; border: none; color: var(--sub); padding: 0; margin-bottom: 8px; font-size: 14px; }
 .back:hover { color: var(--text); }
-.top-grid { display: grid; grid-template-columns: 1fr 340px; gap: 12px; align-items: start; margin-bottom: 12px; }
+.top-grid { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 12px; align-items: start; margin-bottom: 12px; }
 .top-grid .card + .card { margin-top: 0; }
 .side { position: sticky; top: 76px; }
-.price { font-size: 26px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.02em; }
+.price { color: var(--accent); font-size: 26px; font-weight: 800; margin: 0 0 16px; letter-spacing: -0.02em; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
 .tiles div { background: var(--fill); border-radius: 10px; padding: 12px 14px; }
 .tiles span { display: block; font-size: 13px; color: var(--sub); margin-bottom: 2px; }
@@ -202,7 +202,7 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .actions .btn { flex: 1; }
 .source { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .notice { margin: 10px 0 0; font-size: 13px; color: var(--sub); }
-.plan-wrap { display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
+.plan-wrap { background: var(--bg); border-radius: 6px; display: flex; justify-content: center; padding: 8px 0; overflow-x: auto; }
 h2 .chip { font-weight: 500; margin-left: 6px; vertical-align: 2px; }
 @media (max-width: 820px) { .top-grid { grid-template-columns: 1fr; } .side { position: static; } }
 </style>

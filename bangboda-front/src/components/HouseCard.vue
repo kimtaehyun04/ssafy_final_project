@@ -9,9 +9,9 @@ defineProps({ house: { type: Object, required: true } })
 
 <template>
   <div class="card house" @click="$router.push(`/houses/${house.id}`)">
-    <!-- 왼쪽: 예시 평면도. 모든 카드가 같은 축척(1m = 9px)이라 방 크기를 눈으로 비교 -->
+    <!-- 왼쪽: 예시 평면도. 모든 카드가 같은 축척(1m = 12px)이라 방 크기를 눈으로 비교 -->
     <div v-if="house.area != null" class="thumb" title="면적 기준 예시 배치 (실제 도면 아님)">
-      <RoomPlan :house="house" :scale="9" />
+      <RoomPlan :house="house" :scale="12" />
     </div>
     <div class="body">
       <div class="between">
@@ -37,12 +37,20 @@ defineProps({ house: { type: Object, required: true } })
 </template>
 
 <style scoped>
-.title { font-size: 15px; font-weight: 600; color: #333d4b; text-decoration: none; }
-.price { margin: 2px 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.title { font: 600 18px/1.5 var(--serif); overflow-wrap: anywhere; color: var(--text); text-decoration: none; }
+.price { margin: 2px 0; font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
 .house p { margin: 4px 0; }
 .house { display: flex; gap: 16px; align-items: center; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
-.house:hover { border-color: #c5d6fb; box-shadow: 0 4px 14px rgba(47, 111, 237, 0.08); }
-.house:hover .title { color: var(--blue); }
-.thumb { flex: 0 0 76px; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
+.house:hover { border-color: var(--accent-muted); box-shadow: 0 4px 14px rgba(95, 63, 38, 0.08); }
+.house:hover .title { color: var(--accent); }
+.thumb { flex: 0 0 108px; height: 114px; border-radius: 6px; background: var(--fill); display: flex; align-items: center; justify-content: center; }
 .body { flex: 1; min-width: 0; }
+.thumb :deep(svg) { max-width: 94%; max-height: 94%; }
+.house { padding: 18px; }
+@media (max-width: 560px) {
+  .house { gap: 12px; }
+  .thumb { flex-basis: 72px; height: 92px; }
+  .price, .title { font-size: 16px; }
+  .house .muted { font-size: 13px; }
+}
 </style>

@@ -643,19 +643,19 @@ function clearMeasure() {
 .stage.measuring { cursor: crosshair; }
 .stage :deep(.labels) { position: absolute; top: 0; left: 0; }
 .stage :deep(.room-label) {
-  background: rgba(255, 255, 255, 0.9); border: 1px solid #ccc; border-radius: 6px;
+  background: rgba(255, 253, 249, 0.9); border: 1px solid var(--border); border-radius: 6px;
   padding: 2px 7px; font-size: 12px; text-align: center; line-height: 1.3; pointer-events: none;
 }
 .stage :deep(.room-label b) { display: block; font-size: 13px; }
-.stage :deep(.room-label span) { color: #666; }
+.stage :deep(.room-label span) { color: var(--sub); }
 .stage :deep(.measure-label) { background: #e0452b; color: #fff; font-weight: 700; font-size: 13px; padding: 2px 8px; border-radius: 99px; pointer-events: none; }
 .tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.tools .btn, .tools select, .check { padding: 6px 12px; font-size: 13px; background-color: rgba(255, 255, 255, 0.96); border: 1px solid #d1d6db; border-radius: 8px; }
+.tools .btn, .tools select, .check { padding: 6px 12px; font-size: 13px; background-color: rgba(255, 253, 249, 0.96); border: 1px solid var(--border); border-radius: 8px; }
 .tools select { padding-right: 30px; }
-.howto { margin-left: auto; font-size: 12px; color: var(--sub); background: rgba(255, 255, 255, 0.85); padding: 4px 8px; border-radius: 6px; }
-.tools .btn.on { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+.howto { margin-left: auto; font-size: 12px; color: var(--sub); background: rgba(255, 253, 249, 0.85); padding: 4px 8px; border-radius: 6px; }
+.tools .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .check { display: flex; gap: 4px; align-items: center; }
-.measure-tip { position: absolute; top: 50px; left: 10px; margin: 0; background: rgba(255, 255, 255, 0.94); padding: 4px 10px; border-radius: 8px; font-size: 13px; }
+.measure-tip { position: absolute; top: 50px; left: 10px; margin: 0; background: rgba(255, 253, 249, 0.94); padding: 4px 10px; border-radius: 8px; font-size: 13px; }
 .sun { margin-top: 10px; }
 .sun .row { gap: 10px; }
 .sun .grow { flex: 1; min-width: 140px; }
