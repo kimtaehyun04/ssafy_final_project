@@ -20,6 +20,7 @@
   accent-color: var(--blue); /* 체크박스·라디오·슬라이더 색을 대표색으로 */
 }
 
+html { scrollbar-gutter: stable; } /* 스크롤바가 생기고 없어질 때 화면이 옆으로 밀리지 않게 */
 * { box-sizing: border-box; }
 body {
   margin: 0;

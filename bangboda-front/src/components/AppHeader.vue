@@ -12,7 +12,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <header class="header" :class="{ onhome: $route.name === 'home' }">
+  <header class="header" :class="{ onhome: $route.name === 'home', wide: $route.name === 'houses' }">
     <div class="inner">
       <RouterLink to="/" class="logo">
         <!-- 로고: 문 열림 도면 기호 -->
@@ -49,6 +49,11 @@ nav a.router-link-exact-active { color: var(--blue); font-weight: 700; }
 .avatar { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 700; }
 .logout { color: var(--faint); font-size: 14px; }
 .login { background: var(--blue) !important; color: #fff !important; font-weight: 700 !important; margin-left: 4px; }
+/* 매물 찾기는 본문이 넓어서 메뉴 폭도 맞춤 */
+.wide .inner { max-width: 1320px; }
+/* 홈을 드나들 때 로고·메뉴가 끊기지 않고 제자리로 움직이게 이름표를 붙임 (App.vue 전환) */
+.logo { view-transition-name: logo; }
+nav { view-transition-name: nav; }
 /* 홈 첫 화면: 영상 위에 투명하게 겹침 */
 .header.onhome { position: absolute; inset: 0 0 auto; background: transparent; backdrop-filter: none; border-bottom: none; }
 .onhome .inner { max-width: none; height: auto; padding: clamp(22px, 4vh, 42px) 3vw 0; }

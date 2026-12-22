@@ -19,6 +19,7 @@ const chapters = [
 ]
 let observer
 onMounted(() => {
+  import('./HomeView.vue') // 매물 찾기 화면을 미리 받아 둠 → 누르자마자 넘어감
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   play()
   if (!('IntersectionObserver' in window)) return

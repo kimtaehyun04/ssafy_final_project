@@ -119,9 +119,12 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
       </div>
     </form>
 
+    <!-- 왼쪽 목록 + 오른쪽 지도(스크롤해도 따라옴) -->
+    <div class="results">
     <!-- 지도 (핀 = 이번 쪽 매물) -->
-    <HouseMap :houses="result.items" @search-area="onSearchArea" @select="(id) => router.push(`/houses/${id}`)" />
+    <HouseMap class="side-map" :houses="result.items" @search-area="onSearchArea" @select="(id) => router.push(`/houses/${id}`)" />
 
+    <div class="list" :aria-busy="loading">
     <!-- 결과 목록 -->
     <div class="between result-head">
       <p>
@@ -144,11 +147,13 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
         <button class="btn" :disabled="result.page >= totalPages()" @click="load(result.page + 1)">다음</button>
       </div>
     </template>
+    </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.filters { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
 .filters .unit-input { width: 160px; }
 .grow { flex: 1; min-width: 180px; }
 .check { display: flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
@@ -158,6 +163,19 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
 .toggle:has(input:checked) { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); font-weight: 700; }
 .toggle:has(input:focus-visible) { box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.2); }
 .link { background: none; border: none; color: var(--blue); font-size: 14px; font-weight: 600; padding: 0 6px; }
-.result-head { margin-top: 12px; }
+.result-head { margin: 0 0 4px; }
+.result-head p { margin: 0; }
+/* 목록과 지도를 나란히: 지도가 덩그러니 위에 있지 않고 목록 옆에 붙어 따라옴 */
+.results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; margin-top: 8px; }
+.list { min-width: 0; grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 10px; }
+.list :deep(.card + .card) { margin-top: 0; }
+.side-map { grid-column: 2; grid-row: 1; position: sticky; top: 76px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.side-map :deep(.map) { height: calc(100vh - 100px); min-height: 420px; border-radius: 0; }
+@media (max-width: 900px) {
+  .results { grid-template-columns: minmax(0, 1fr); }
+  .side-map { grid-column: 1; position: relative; top: auto; }
+  .side-map :deep(.map) { height: 320px; min-height: 0; }
+  .list { grid-row: 2; }
+}
 .pager { justify-content: center; margin-top: 16px; }
 </style>
