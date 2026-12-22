@@ -12,7 +12,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <header class="mast">
+  <header class="mast" :class="{ interior: $route.name !== 'home' }">
     <div class="inner">
       <RouterLink to="/" class="logo">
         <!-- 로고: 문 열림 도면 기호 -->
@@ -28,7 +28,7 @@ async function onLogout() {
           </RouterLink>
           <button type="button" class="logout" @click="onLogout">로그아웃</button>
         </template>
-        <RouterLink v-else to="/login" class="login">로그인</RouterLink>
+        <RouterLink v-else to="/login" class="login">로그인 <span aria-hidden="true">↗</span></RouterLink>
       </nav>
     </div>
   </header>
@@ -64,5 +64,37 @@ nav a:hover, .logout:hover, .router-link-exact-active:not(.logo) {
   .inner { padding: 20px 5vw 0; flex-wrap: wrap; gap: 8px; }
   nav { gap: 14px; }
   nav a, .logout { font-size: 14px; }
+}
+.interior {
+  position: relative;
+  z-index: 5;
+  color: var(--text);
+  text-shadow: none;
+}
+.interior .inner {
+  width: var(--spread);
+  margin: auto;
+  padding: clamp(22px, 2.4vw, 38px) 0;
+}
+.interior .logo { font: 600 clamp(21px, 1.6vw, 30px) var(--serif); letter-spacing: .08em; }
+.interior nav { gap: clamp(18px, 3vw, 50px); }
+.interior nav a, .interior .logout { font-size: clamp(14px, 1vw, 17px); }
+.login span { display: none; }
+.interior .login span {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--text);
+  color: white;
+  font: 15px Arial;
+}
+@media(max-width: 640px) {
+  .interior .inner { padding: 16px 0; }
+  .interior nav { gap: 14px; }
+  .interior .logo { font-size: 19px; gap: 4px; }
+  .interior .login span { display: none; }
 }
 </style>

@@ -19,7 +19,8 @@ defineProps({ house: { type: Object, required: true } })
           <span v-if="house.label" class="chip ok">{{ house.label }}</span>
           {{ house.title }}
         </RouterLink>
-        <span @click.stop><slot /></span>
+        <span v-if="$slots.default" @click.stop><slot /></span>
+        <span v-else class="open" aria-hidden="true">→</span>
       </div>
       <p class="price">{{ priceText(house.deposit, house.monthlyRent) }}</p>
       <p class="muted">
@@ -38,15 +39,29 @@ defineProps({ house: { type: Object, required: true } })
 
 <style scoped>
 .title { font: 600 18px/1.5 var(--serif); overflow-wrap: anywhere; color: var(--text); text-decoration: none; }
-.price { margin: 2px 0; font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+.price { margin: 2px 0; font-size: 17px; font-weight: 600; color: var(--accent); letter-spacing: -0.02em; }
 .house p { margin: 4px 0; }
-.house { display: flex; gap: 16px; align-items: center; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
-.house:hover { border-color: var(--accent-muted); box-shadow: 0 4px 14px rgba(95, 63, 38, 0.08); }
+.house { display: flex; gap: 16px; align-items: center; cursor: pointer; }
 .house:hover .title { color: var(--accent); }
-.thumb { flex: 0 0 108px; height: 114px; border-radius: 6px; background: var(--fill); display: flex; align-items: center; justify-content: center; }
+.thumb { flex: 0 0 108px; height: 114px; border-radius: 0; background: var(--fill); display: flex; align-items: center; justify-content: center; }
 .body { flex: 1; min-width: 0; }
 .thumb :deep(svg) { max-width: 94%; max-height: 94%; }
-.house { padding: 18px; }
+.card.house {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+  margin: 0;
+  background-color: transparent;
+  transition: background .2s;
+}
+.open {
+  display: grid; place-items: center; width: 26px; height: 26px;
+  color: white; background: var(--text); border-radius: 3px;
+  transition: transform .25s;
+}
+.house:hover .open { transform: translateX(-4px); }
+.card.house:hover { background-color: var(--fill); }
+.house .chip:not(.warn,.blue,.ok) { background: none; padding: 0; color: var(--faint); }
 @media (max-width: 560px) {
   .house { gap: 12px; }
   .thumb { flex-basis: 72px; height: 92px; }

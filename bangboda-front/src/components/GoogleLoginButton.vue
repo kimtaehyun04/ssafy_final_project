@@ -26,7 +26,7 @@ function waitForGoogle(timeoutMs = 5000) {
 
 onMounted(async () => {
   if (!clientId) {
-    errorMessage.value = '.env 에 VITE_GOOGLE_CLIENT_ID 가 비어 있어요. README 의 "Google 클라이언트 ID 발급"을 보고 넣어 주세요.'
+    errorMessage.value = '현재 Google 로그인을 사용할 수 없어요.'
     return
   }
   try {
@@ -39,7 +39,7 @@ onMounted(async () => {
       theme: 'outline',
       size: 'large',
       text: 'signin_with',
-      shape: 'pill',
+      shape: 'rectangular',
       locale: 'ko',
       width: 280,
     })
