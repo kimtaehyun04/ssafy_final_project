@@ -17,9 +17,12 @@
   --orange-soft: #fff4e5;
   --green: #1e7a3c;
   --green-soft: #e7f5ec;
+  --dusk: #24211c;      /* 홈 첫 화면의 어두운 색 (메뉴 바·매물 찾기 검색 줄) */
+  --cream: #fffdf7;     /* 어두운 색 위의 글씨·버튼 (홈 "내 방 찾기" 카드 색) */
   accent-color: var(--blue); /* 체크박스·라디오·슬라이더 색을 대표색으로 */
 }
 
+html { scrollbar-gutter: stable; } /* 스크롤바가 생기고 없어질 때 화면이 옆으로 밀리지 않게 */
 * { box-sizing: border-box; }
 body {
   margin: 0;

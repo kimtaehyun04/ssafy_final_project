@@ -38,7 +38,7 @@ public class HouseServiceImpl implements HouseService {
 
 	// 실거래 데이터에 없는 것 = 방문 때 직접 확인 (명세 #7, 서버 상수)
 	private static final List<String> CHECK_ON_SITE = List.of("관리비", "창문 방향", "입주 가능일");
-	private static final String SOURCE_LABEL = "국토교통부 전월세 실거래가";
+	private static final String SOURCE_LABEL = "시연용 가상 매물";
 
 	// #5 매물 검색 (한 쪽 + 전체 개수)
 	@Override

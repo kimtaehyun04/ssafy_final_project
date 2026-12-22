@@ -49,7 +49,7 @@ const totalPages = () => Math.max(1, Math.ceil(result.value.totalCount / result.
         <option value="DEPOSIT">보증금 낮은 순</option>
         <option value="STATION">역에서 가까운 순</option>
         <option value="AREA">넓은 순</option>
-        <option value="LATEST">최신 계약 순</option>
+        <option value="LATEST">최근 등록 순</option>
       </select>
     </div>
     <p v-if="error" class="error">{{ error }}</p>

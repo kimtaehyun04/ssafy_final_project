@@ -39,7 +39,7 @@ async function onCredential(idToken) {
     <GoogleLoginButton @credential="onCredential" />
     <p v-if="loading">로그인 중...</p>
     <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-    <RouterLink to="/" class="todo">로그인 없이 매물 둘러보기</RouterLink>
+    <RouterLink to="/houses" class="todo">로그인 없이 매물 둘러보기</RouterLink>
   </section>
 </template>
 

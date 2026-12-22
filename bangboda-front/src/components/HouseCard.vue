@@ -10,39 +10,41 @@ defineProps({ house: { type: Object, required: true } })
 <template>
   <div class="card house" @click="$router.push(`/houses/${house.id}`)">
     <!-- 왼쪽: 예시 평면도. 모든 카드가 같은 축척(1m = 9px)이라 방 크기를 눈으로 비교 -->
-    <div v-if="house.area != null" class="thumb" title="면적 기준 예시 배치 (실제 도면 아님)">
-      <RoomPlan :house="house" :scale="9" />
+    <div class="thumb" title="면적 기준 예시 배치 (실제 도면 아님)">
+      <RoomPlan v-if="house.area != null" :house="house" :scale="9" />
     </div>
+    <!-- 집 구할 때 보는 순서대로: 가격 → 방 → 이름·위치 -->
     <div class="body">
-      <div class="between">
-        <RouterLink :to="`/houses/${house.id}`" class="title">
-          <span v-if="house.label" class="chip ok">{{ house.label }}</span>
-          {{ house.title }}
-        </RouterLink>
-        <span @click.stop><slot /></span>
-      </div>
       <p class="price">{{ priceText(house.deposit, house.monthlyRent) }}</p>
-      <p class="muted">
-        {{ HOUSING_TYPES[house.housingType] }} · {{ areaText(house.area) }} · {{ floorText(house.floor) }}
-        · {{ stationText(house.station) }}
+      <p class="room">{{ HOUSING_TYPES[house.housingType] }} {{ areaText(house.area) }}, {{ floorText(house.floor) }}</p>
+      <p class="where">
+        <span v-if="house.label" class="chip ok">{{ house.label }}</span>
+        <RouterLink :to="`/houses/${house.id}`" class="title">{{ house.title }}</RouterLink>
+        <span>{{ stationText(house.station) }}</span>
       </p>
-      <div class="row">
-        <span class="chip">{{ house.contractDate }} 계약</span>
-        <span v-if="house.reviewCount" class="chip blue">후기 {{ house.reviewCount }}</span>
+      <p class="etc">
+        <span v-if="house.reviewCount" class="review">후기 {{ house.reviewCount }}개</span>
+        <span>{{ house.contractDate }} 등록</span>
         <!-- 값이 없어 확인 못 한 조건 -->
-        <span v-for="c in house.uncheckedConditions" :key="c" class="chip warn">{{ UNCHECKED_NAMES[c] ?? c }} 추가 확인 필요</span>
-      </div>
+        <span v-for="c in house.uncheckedConditions" :key="c" class="warn">{{ UNCHECKED_NAMES[c] ?? c }} 추가 확인 필요</span>
+      </p>
     </div>
+    <span class="side" @click.stop><slot /></span>
   </div>
 </template>
 
 <style scoped>
-.title { font-size: 15px; font-weight: 600; color: #333d4b; text-decoration: none; }
-.price { margin: 2px 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-.house p { margin: 4px 0; }
-.house { display: flex; gap: 16px; align-items: center; cursor: pointer; transition: border-color 0.12s, box-shadow 0.12s; }
-.house:hover { border-color: #c5d6fb; box-shadow: 0 4px 14px rgba(47, 111, 237, 0.08); }
-.house:hover .title { color: var(--blue); }
-.thumb { flex: 0 0 76px; height: 84px; display: flex; align-items: flex-end; justify-content: center; }
-.body { flex: 1; min-width: 0; }
+.house { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 0 18px; align-items: center; cursor: pointer; }
+.thumb { min-height: 84px; display: flex; align-items: center; justify-content: center; }
+.body p { margin: 3px 0 0; }
+.price { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.room { font-size: 15px; }
+.where, .etc { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 14px; color: var(--sub); }
+.title { color: var(--text); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.title:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.review { color: var(--text); font-weight: 600; }
+.warn { color: var(--orange); }
+.side :deep(.btn) { white-space: nowrap; }
+@media (hover: hover) { .house:hover .title { text-decoration: underline; text-underline-offset: 4px; } }
+@media (max-width: 560px) { .house { column-gap: 12px; } }
 </style>

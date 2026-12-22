@@ -106,12 +106,12 @@ async function toggleSave() {
           </div>
           <dl class="info">
             <dt>건축년도</dt><dd>{{ house.buildYear ?? '-' }}</dd>
-            <dt>계약일</dt><dd>{{ house.contractDate }}</dd>
-            <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '-' }}</dd>
+            <dt>등록일</dt><dd>{{ house.contractDate }}</dd>
+            <dt>계약 기간</dt><dd>{{ house.contractTerm ?? '협의' }}</dd>
           </dl>
           <!-- 데이터 출처 (WBS 8.3) -->
           <p class="muted source">
-            출처: {{ house.source.label }} ({{ house.source.contractMonth }} 계약)
+            출처: {{ house.source.label }} ({{ house.source.contractMonth }} 등록)
             <template v-if="house.source.usedInScore"> · 비용 점수 계산에 사용</template>
           </p>
         </div>
@@ -171,7 +171,7 @@ async function toggleSave() {
       <!-- 현장에서 확인할 것 -->
       <div class="card">
         <h2>방문할 때 꼭 확인하세요</h2>
-        <p class="muted">실거래 데이터에는 없는 정보예요.</p>
+        <p class="muted">매물 정보에는 없는 내용이에요.</p>
         <div class="row">
           <span v-for="c in house.checkOnSite" :key="c" class="chip warn">{{ c }}</span>
         </div>

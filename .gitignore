@@ -1,8 +1,9 @@
 .env
+.env.local
+venv/
 .venv/
 __pycache__/
-<<<<<<< HEAD
-/.metadata/
-=======
-/.metadata/
->>>>>>> origin/master
+var/
+.metadata/
+.project
+.settings/
